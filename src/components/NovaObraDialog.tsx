@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { queryKeys } from '@/lib/queryKeys';
@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { formatarDocumento, normalizarDocumento, validarDocumento } from '@/lib/documento';
+import { contratoValido, normalizarContrato } from '@/lib/contrato';
 
 function calcBizDays(start: string, end: string): number {
   const s = new Date(start + 'T00:00:00');
@@ -35,6 +36,11 @@ export default function NovaObraDialog({ open, onOpenChange, onCreated }: Props)
   const [endereco, setEndereco] = useState('');
   const [cpfCnpj, setCpfCnpj] = useState('');
   const [docEditando, setDocEditando] = useState(false);
+  const [numeroContrato, setNumeroContrato] = useState('');
+  const [contratoEditando, setContratoEditando] = useState(false);
+  const [contratoDuplicado, setContratoDuplicado] = useState<string | null>(null);
+  const ultimoContrato = useRef('');
+  const queryClient = useQueryClient();
   const [responsavel, setResponsavel] = useState('');
   const [creaCau, setCreaCau] = useState('');
 
@@ -58,6 +64,24 @@ export default function NovaObraDialog({ open, onOpenChange, onCreated }: Props)
   });
   const clientes: { id: string; nome: string }[] = clientesData.map((c: any) => ({ id: c.id, nome: c.nome }));
 
+  // Aviso opcional: procura outra obra com o mesmo número; resultado atrasado é descartado.
+  const verificarContrato = async (valor: string) => {
+    ultimoContrato.current = valor;
+    if (!contratoValido(valor)) { setContratoDuplicado(null); return; }
+    try {
+      const nomeObra = await queryClient.fetchQuery({
+        queryKey: ['obraContratoDuplicado', user?.id ?? '', valor, ''],
+        staleTime: 0,
+        queryFn: async () => {
+          const { data, error } = await supabase.from('obras').select('id, nome').eq('numero_contrato', valor).limit(1);
+          if (error) throw error;
+          return data?.[0]?.nome ?? null;
+        },
+      });
+      if (ultimoContrato.current === valor) setContratoDuplicado(nomeObra);
+    } catch { /* o aviso não impede o cadastro */ }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -70,6 +94,7 @@ export default function NovaObraDialog({ open, onOpenChange, onCreated }: Props)
       nome,
       endereco,
       cpf_cnpj: normalizarDocumento(cpfCnpj) || null,
+      numero_contrato: normalizarContrato(numeroContrato) || null,
       responsavel_tecnico: responsavel,
       crea_cau: creaCau || null,
       cliente_id: clienteId || null,
@@ -83,7 +108,9 @@ export default function NovaObraDialog({ open, onOpenChange, onCreated }: Props)
       toast.error('Erro ao criar obra: ' + error.message);
     } else {
       toast.success('Obra criada!');
-      setNome(''); setEndereco(''); setCpfCnpj(''); setDocEditando(false); setResponsavel(''); setCreaCau(''); setClienteId('');
+      setNome(''); setEndereco(''); setCpfCnpj(''); setDocEditando(false);
+      setNumeroContrato(''); setContratoEditando(false); setContratoDuplicado(null); ultimoContrato.current = '';
+      setResponsavel(''); setCreaCau(''); setClienteId('');
       setDataInicio(''); setDataFimPrevista(''); setStatus('planejamento'); setPrazoContratual(0);
       onOpenChange(false);
       onCreated();
@@ -105,14 +132,34 @@ export default function NovaObraDialog({ open, onOpenChange, onCreated }: Props)
             <Label>Endereço</Label>
             <Input value={endereco} onChange={(e) => setEndereco(e.target.value)} />
           </div>
-          <div>
-            <Label htmlFor="nova-obra-cpf-cnpj">CPF/CNPJ da obra</Label>
-            <Input id="nova-obra-cpf-cnpj" value={cpfCnpj} onChange={(e) => setCpfCnpj(formatarDocumento(e.target.value))}
-              onFocus={() => setDocEditando(true)} onBlur={() => setDocEditando(false)}
-              placeholder="CNPJ do condomínio/empresa ou CPF" />
-            {!docEditando && validarDocumento(cpfCnpj) === 'invalido' && (
-              <p className="text-xs text-amber-600 mt-1">Dígito verificador não confere — confira o número.</p>
-            )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="nova-obra-cpf-cnpj">CPF/CNPJ da obra</Label>
+              <Input id="nova-obra-cpf-cnpj" value={cpfCnpj} onChange={(e) => setCpfCnpj(formatarDocumento(e.target.value))}
+                onFocus={() => setDocEditando(true)} onBlur={() => setDocEditando(false)}
+                placeholder="CNPJ do condomínio/empresa ou CPF" />
+              {!docEditando && validarDocumento(cpfCnpj) === 'invalido' && (
+                <p className="text-xs text-amber-600 mt-1">Dígito verificador não confere — confira o número.</p>
+              )}
+            </div>
+            <div>
+              <Label htmlFor="nova-obra-contrato">Nº do contrato</Label>
+              <Input id="nova-obra-contrato" value={numeroContrato} placeholder="Ex.: 807/2026"
+                onChange={(e) => { ultimoContrato.current = e.target.value; setContratoDuplicado(null); setNumeroContrato(e.target.value); }}
+                onFocus={() => setContratoEditando(true)}
+                onBlur={() => {
+                  const valor = normalizarContrato(numeroContrato);
+                  setContratoEditando(false);
+                  setNumeroContrato(valor);
+                  void verificarContrato(valor);
+                }} />
+              {!contratoEditando && numeroContrato.trim() !== '' && !contratoValido(numeroContrato) && (
+                <p className="text-xs text-amber-600 mt-1">Formato esperado: número/ano (ex.: 807/2026).</p>
+              )}
+              {contratoDuplicado && (
+                <p className="text-xs text-amber-600 mt-1">Contrato já usado na obra {contratoDuplicado}.</p>
+              )}
+            </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>

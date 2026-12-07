@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 export const COLUNAS_OBRAS = [
   { id: 'cliente', rotulo: 'Cliente' },
   { id: 'cpf_cnpj', rotulo: 'CPF/CNPJ' },
+  { id: 'contrato', rotulo: 'Contrato' },
   { id: 'endereco', rotulo: 'Endereço' },
   { id: 'responsavel', rotulo: 'Responsável técnico' },
   { id: 'crea_cau', rotulo: 'CREA/CAU' },

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -19,15 +19,16 @@ import { Plus, Pencil, Trash2, Search, Columns3, Copy, ArrowUpDown, ArrowUp, Arr
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { formatarDocumento, normalizarDocumento, validarDocumento } from '@/lib/documento';
 import { formatarDataBR } from '@/lib/dataLocal';
+import { chaveOrdemContrato, contratoValido, normalizarContrato } from '@/lib/contrato';
 import { COLUNAS_OBRAS, useObrasColunas, type ColunaObraId } from '@/features/obras/useObrasColunas';
 import { toast } from 'sonner';
 import NovaObraDialog from '@/components/NovaObraDialog';
 import { calcBusinessDays } from '@/lib/dias';
 
 
-type CampoOrdem = 'nome' | 'cliente' | 'inicio' | 'termino' | 'prazo';
+type CampoOrdem = 'nome' | 'cliente' | 'contrato' | 'inicio' | 'termino' | 'prazo';
 const ORDENAVEIS: Partial<Record<ColunaObraId, CampoOrdem>> = {
-  cliente: 'cliente', inicio: 'inicio', termino: 'termino', prazo: 'prazo',
+  cliente: 'cliente', contrato: 'contrato', inicio: 'inicio', termino: 'termino', prazo: 'prazo',
 };
 const valorOrdem = (o: any, campo: CampoOrdem): string | number | null => {
   switch (campo) {
@@ -35,6 +36,7 @@ const valorOrdem = (o: any, campo: CampoOrdem): string | number | null => {
     case 'cliente': return o.clientes?.nome || null;
     case 'inicio': return o.data_inicio || null;
     case 'termino': return o.data_fim_prevista || null;
+    case 'contrato': return chaveOrdemContrato(o.numero_contrato ?? null);
     case 'prazo': return o.prazo_contratual_dias || null;
   }
 };
@@ -54,6 +56,9 @@ export default function Obras() {
   const [editOpen, setEditOpen] = useState(false);
   const [editObra, setEditObra] = useState<any>(null);
   const [docEditando, setDocEditando] = useState(false);
+  const [contratoEditando, setContratoEditando] = useState(false);
+  const [contratoDuplicado, setContratoDuplicado] = useState<string | null>(null);
+  const ultimoContrato = useRef('');
   const [loading, setLoading] = useState(false);
 
   const canManage = isSuperAdmin || isAdmin;
@@ -83,10 +88,12 @@ export default function Obras() {
   const obras = useMemo(() => {
     const q = busca.trim().toLowerCase();
     const doc = normalizarDocumento(busca);
+    const textoContrato = busca.trim();
     const filtradas = todasObras.filter(o =>
       (filtroStatus === 'todos' || o.status === filtroStatus) &&
       (!q || (o.nome ?? '').toLowerCase().includes(q) || (o.clientes?.nome ?? '').toLowerCase().includes(q)
-        || (doc.length >= 3 && (o.cpf_cnpj ?? '').includes(doc))));
+        || (doc.length >= 3 && (o.cpf_cnpj ?? '').includes(doc))
+        || (o.numero_contrato ?? '').includes(textoContrato)));
     if (!ordem) return filtradas;
     const sinal = ordem.dir === 'asc' ? 1 : -1;
     return [...filtradas].sort((a, b) => {
@@ -123,6 +130,7 @@ export default function Obras() {
           </span>
         );
       }
+      case 'contrato': return obra.numero_contrato || '—';
       case 'endereco': return obra.endereco || '—';
       case 'responsavel': return obra.responsavel_tecnico || '—';
       case 'crea_cau': return obra.crea_cau || '—';
@@ -182,7 +190,29 @@ export default function Obras() {
       prazo_contratual_dias: obra.prazo_contratual_dias || 0,
     });
     setDocEditando(false);
+    setContratoEditando(false);
+    setContratoDuplicado(null);
+    ultimoContrato.current = obra.numero_contrato || '';
     setEditOpen(true);
+  };
+
+  // Aviso opcional: procura outra obra com o mesmo número; resultado atrasado é descartado.
+  const verificarContrato = async (valor: string, obraId: string) => {
+    ultimoContrato.current = valor;
+    if (!contratoValido(valor)) { setContratoDuplicado(null); return; }
+    try {
+      const nomeObra = await queryClient.fetchQuery({
+        queryKey: ['obraContratoDuplicado', user?.id ?? '', valor, obraId],
+        staleTime: 0,
+        queryFn: async () => {
+          const { data, error } = await supabase.from('obras').select('id, nome')
+            .eq('numero_contrato', valor).neq('id', obraId).limit(1);
+          if (error) throw error;
+          return data?.[0]?.nome ?? null;
+        },
+      });
+      if (ultimoContrato.current === valor) setContratoDuplicado(nomeObra);
+    } catch { /* o aviso não impede o salvamento */ }
   };
 
   const handleEditSave = async () => {
@@ -192,6 +222,7 @@ export default function Obras() {
       nome: editObra.nome,
       endereco: editObra.endereco || null,
       cpf_cnpj: normalizarDocumento(editObra.cpf_cnpj || '') || null,
+      numero_contrato: normalizarContrato(editObra.numero_contrato || '') || null,
       responsavel_tecnico: editObra.responsavel_tecnico || null,
       crea_cau: editObra.crea_cau || null,
       cliente_id: editObra.cliente_id || null,
@@ -239,7 +270,7 @@ export default function Obras() {
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar por obra, cliente ou CPF/CNPJ" className="min-h-10 pl-9" aria-label="Buscar obras" />
+          <Input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar por obra, cliente, CPF/CNPJ ou contrato" className="min-h-10 pl-9" aria-label="Buscar obras" />
         </div>
         <Select value={filtroStatus} onValueChange={setFiltroStatus}>
           <SelectTrigger className="min-h-10 sm:w-52" aria-label="Filtrar por status"><SelectValue /></SelectTrigger>
@@ -337,15 +368,35 @@ export default function Obras() {
                 <Label>Endereço *</Label>
                 <Input value={editObra.endereco || ''} onChange={e => setEditObra({ ...editObra, endereco: e.target.value })} />
               </div>
-              <div>
-                <Label htmlFor="editar-obra-cpf-cnpj">CPF/CNPJ da obra</Label>
-                <Input id="editar-obra-cpf-cnpj" value={editObra.cpf_cnpj || ''}
-                  onChange={e => setEditObra({ ...editObra, cpf_cnpj: formatarDocumento(e.target.value) })}
-                  onFocus={() => setDocEditando(true)} onBlur={() => setDocEditando(false)}
-                  placeholder="CNPJ do condomínio/empresa ou CPF" />
-                {!docEditando && validarDocumento(editObra.cpf_cnpj || '') === 'invalido' && (
-                  <p className="text-xs text-amber-600 mt-1">Dígito verificador não confere — confira o número.</p>
-                )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="editar-obra-cpf-cnpj">CPF/CNPJ da obra</Label>
+                  <Input id="editar-obra-cpf-cnpj" value={editObra.cpf_cnpj || ''}
+                    onChange={e => setEditObra({ ...editObra, cpf_cnpj: formatarDocumento(e.target.value) })}
+                    onFocus={() => setDocEditando(true)} onBlur={() => setDocEditando(false)}
+                    placeholder="CNPJ do condomínio/empresa ou CPF" />
+                  {!docEditando && validarDocumento(editObra.cpf_cnpj || '') === 'invalido' && (
+                    <p className="text-xs text-amber-600 mt-1">Dígito verificador não confere — confira o número.</p>
+                  )}
+                </div>
+                <div>
+                  <Label htmlFor="editar-obra-contrato">Nº do contrato</Label>
+                  <Input id="editar-obra-contrato" value={editObra.numero_contrato || ''} placeholder="Ex.: 807/2026"
+                    onChange={e => { ultimoContrato.current = e.target.value; setContratoDuplicado(null); setEditObra({ ...editObra, numero_contrato: e.target.value }); }}
+                    onFocus={() => setContratoEditando(true)}
+                    onBlur={() => {
+                      const valor = normalizarContrato(editObra.numero_contrato || '');
+                      setContratoEditando(false);
+                      setEditObra({ ...editObra, numero_contrato: valor });
+                      void verificarContrato(valor, editObra.id);
+                    }} />
+                  {!contratoEditando && (editObra.numero_contrato || '').trim() !== '' && !contratoValido((editObra.numero_contrato || '')) && (
+                    <p className="text-xs text-amber-600 mt-1">Formato esperado: número/ano (ex.: 807/2026).</p>
+                  )}
+                  {contratoDuplicado && (
+                    <p className="text-xs text-amber-600 mt-1">Contrato já usado na obra {contratoDuplicado}.</p>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>

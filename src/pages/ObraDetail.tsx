@@ -339,6 +339,9 @@ function ObraDetailInterna() {
                 {obra.data_fim_prevista && ` a ${new Date(obra.data_fim_prevista + 'T00:00:00').toLocaleDateString('pt-BR')}`}
               </span>
             )}
+            {mostrarCliente && obra.numero_contrato && (
+              <span className="text-sm text-muted-foreground">· Contrato {obra.numero_contrato}</span>
+            )}
             {mostrarCliente && obra.cpf_cnpj && (
               <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
                 · {validarDocumento(obra.cpf_cnpj) === 'cpf' ? 'CPF' : 'CNPJ'} {formatarDocumento(obra.cpf_cnpj)}
