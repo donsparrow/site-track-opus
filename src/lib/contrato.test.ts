@@ -28,4 +28,17 @@ describe('contrato da obra', () => {
   it('95/2027 ordena depois de 807/2026', () => {
     expect(chaveOrdemContrato('95/2027')!).toBeGreaterThan(chaveOrdemContrato('807/2026')!);
   });
+  it('só dígitos com ano de 4 dígitos: 8062026 vira 806/2026', () => {
+    expect(normalizarContrato('8062026')).toBe('806/2026');
+  });
+  it('só dígitos com ano de 2 dígitos: 80726 vira 807/2026', () => {
+    expect(normalizarContrato('80726')).toBe('807/2026');
+  });
+  it('só dígitos mantém zeros à esquerda: 0452026 vira 045/2026', () => {
+    expect(normalizarContrato('0452026')).toBe('045/2026');
+  });
+  it('12 continua inválido', () => {
+    expect(normalizarContrato('12')).toBe('12');
+    expect(contratoValido('12')).toBe(false);
+  });
 });
