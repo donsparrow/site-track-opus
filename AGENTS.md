@@ -43,3 +43,4 @@
   componente lazy. Nunca importar no topo de layout, sidebar ou
   componentes compartilhados.
 - Gate module create/edit/delete buttons through `src/hooks/useAcoesModulo.ts` instead of `canEdit`; external roles never write and worker actions follow stored per-module permissions.
+- Format, normalize and validate CPF/CNPJ only through `src/lib/documento.ts`, storing the normalized value; CNPJ may be alphanumeric, so digit-only masks or validators would corrupt it.
