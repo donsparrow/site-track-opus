@@ -34,6 +34,7 @@ export default function NovaObraDialog({ open, onOpenChange, onCreated }: Props)
   const [nome, setNome] = useState('');
   const [endereco, setEndereco] = useState('');
   const [cpfCnpj, setCpfCnpj] = useState('');
+  const [docEditando, setDocEditando] = useState(false);
   const [responsavel, setResponsavel] = useState('');
   const [creaCau, setCreaCau] = useState('');
 
@@ -82,7 +83,7 @@ export default function NovaObraDialog({ open, onOpenChange, onCreated }: Props)
       toast.error('Erro ao criar obra: ' + error.message);
     } else {
       toast.success('Obra criada!');
-      setNome(''); setEndereco(''); setCpfCnpj(''); setResponsavel(''); setCreaCau(''); setClienteId('');
+      setNome(''); setEndereco(''); setCpfCnpj(''); setDocEditando(false); setResponsavel(''); setCreaCau(''); setClienteId('');
       setDataInicio(''); setDataFimPrevista(''); setStatus('planejamento'); setPrazoContratual(0);
       onOpenChange(false);
       onCreated();
@@ -107,8 +108,9 @@ export default function NovaObraDialog({ open, onOpenChange, onCreated }: Props)
           <div>
             <Label htmlFor="nova-obra-cpf-cnpj">CPF/CNPJ da obra</Label>
             <Input id="nova-obra-cpf-cnpj" value={cpfCnpj} onChange={(e) => setCpfCnpj(formatarDocumento(e.target.value))}
+              onFocus={() => setDocEditando(true)} onBlur={() => setDocEditando(false)}
               placeholder="CNPJ do condomínio/empresa ou CPF" />
-            {validarDocumento(cpfCnpj) === 'invalido' && (
+            {!docEditando && validarDocumento(cpfCnpj) === 'invalido' && (
               <p className="text-xs text-amber-600 mt-1">Dígito verificador não confere — confira o número.</p>
             )}
           </div>

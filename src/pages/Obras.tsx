@@ -53,6 +53,7 @@ export default function Obras() {
   const [novaObraOpen, setNovaObraOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [editObra, setEditObra] = useState<any>(null);
+  const [docEditando, setDocEditando] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const canManage = isSuperAdmin || isAdmin;
@@ -180,6 +181,7 @@ export default function Obras() {
       cpf_cnpj: formatarDocumento(obra.cpf_cnpj),
       prazo_contratual_dias: obra.prazo_contratual_dias || 0,
     });
+    setDocEditando(false);
     setEditOpen(true);
   };
 
@@ -339,8 +341,9 @@ export default function Obras() {
                 <Label htmlFor="editar-obra-cpf-cnpj">CPF/CNPJ da obra</Label>
                 <Input id="editar-obra-cpf-cnpj" value={editObra.cpf_cnpj || ''}
                   onChange={e => setEditObra({ ...editObra, cpf_cnpj: formatarDocumento(e.target.value) })}
+                  onFocus={() => setDocEditando(true)} onBlur={() => setDocEditando(false)}
                   placeholder="CNPJ do condomínio/empresa ou CPF" />
-                {validarDocumento(editObra.cpf_cnpj || '') === 'invalido' && (
+                {!docEditando && validarDocumento(editObra.cpf_cnpj || '') === 'invalido' && (
                   <p className="text-xs text-amber-600 mt-1">Dígito verificador não confere — confira o número.</p>
                 )}
               </div>
