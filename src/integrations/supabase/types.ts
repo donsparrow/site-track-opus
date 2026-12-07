@@ -1586,6 +1586,7 @@ export type Database = {
         Row: {
           anotacoes: string | null
           cliente_id: string | null
+          cpf_cnpj: string | null
           crea_cau: string | null
           created_at: string
           data_fim_prevista: string | null
@@ -1604,6 +1605,7 @@ export type Database = {
         Insert: {
           anotacoes?: string | null
           cliente_id?: string | null
+          cpf_cnpj?: string | null
           crea_cau?: string | null
           created_at?: string
           data_fim_prevista?: string | null
@@ -1621,6 +1623,7 @@ export type Database = {
         Update: {
           anotacoes?: string | null
           cliente_id?: string | null
+          cpf_cnpj?: string | null
           crea_cau?: string | null
           created_at?: string
           data_fim_prevista?: string | null

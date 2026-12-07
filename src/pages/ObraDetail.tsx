@@ -11,10 +11,11 @@ import { queryKeys } from '@/lib/queryKeys';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ChevronRight, ClipboardList, FileText, Clock, Timer, Download, Trash2, FolderOpen, FileImage, File } from 'lucide-react';
+import { ChevronRight, ClipboardList, Copy, FileText, Clock, Timer, Download, Trash2, FolderOpen, FileImage, File } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
+import { formatarDocumento, validarDocumento } from '@/lib/documento';
 import AnotacoesObra from '@/components/AnotacoesObra';
 import TimelineObra from '@/components/TimelineObra';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
@@ -336,6 +337,20 @@ function ObraDetailInterna() {
               <span className="text-sm text-muted-foreground">
                 · {new Date(obra.data_inicio + 'T00:00:00').toLocaleDateString('pt-BR')}
                 {obra.data_fim_prevista && ` a ${new Date(obra.data_fim_prevista + 'T00:00:00').toLocaleDateString('pt-BR')}`}
+              </span>
+            )}
+            {mostrarCliente && obra.cpf_cnpj && (
+              <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+                · {validarDocumento(obra.cpf_cnpj) === 'cpf' ? 'CPF' : 'CNPJ'} {formatarDocumento(obra.cpf_cnpj)}
+                <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label="Copiar CPF/CNPJ"
+                  onClick={() => {
+                    navigator.clipboard.writeText(formatarDocumento(obra.cpf_cnpj)).then(
+                      () => toast.success('CPF/CNPJ copiado'),
+                      () => toast.error('Não foi possível copiar'),
+                    );
+                  }}>
+                  <Copy className="h-3.5 w-3.5" />
+                </Button>
               </span>
             )}
           </div>

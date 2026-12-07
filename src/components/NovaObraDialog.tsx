@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
+import { formatarDocumento, normalizarDocumento, validarDocumento } from '@/lib/documento';
 
 function calcBizDays(start: string, end: string): number {
   const s = new Date(start + 'T00:00:00');
@@ -32,6 +33,7 @@ interface Props {
 export default function NovaObraDialog({ open, onOpenChange, onCreated }: Props) {
   const [nome, setNome] = useState('');
   const [endereco, setEndereco] = useState('');
+  const [cpfCnpj, setCpfCnpj] = useState('');
   const [responsavel, setResponsavel] = useState('');
   const [creaCau, setCreaCau] = useState('');
 
@@ -66,6 +68,7 @@ export default function NovaObraDialog({ open, onOpenChange, onCreated }: Props)
     const { error } = await supabase.from('obras').insert({
       nome,
       endereco,
+      cpf_cnpj: normalizarDocumento(cpfCnpj) || null,
       responsavel_tecnico: responsavel,
       crea_cau: creaCau || null,
       cliente_id: clienteId || null,
@@ -79,7 +82,7 @@ export default function NovaObraDialog({ open, onOpenChange, onCreated }: Props)
       toast.error('Erro ao criar obra: ' + error.message);
     } else {
       toast.success('Obra criada!');
-      setNome(''); setEndereco(''); setResponsavel(''); setCreaCau(''); setClienteId('');
+      setNome(''); setEndereco(''); setCpfCnpj(''); setResponsavel(''); setCreaCau(''); setClienteId('');
       setDataInicio(''); setDataFimPrevista(''); setStatus('planejamento'); setPrazoContratual(0);
       onOpenChange(false);
       onCreated();
@@ -100,6 +103,14 @@ export default function NovaObraDialog({ open, onOpenChange, onCreated }: Props)
           <div>
             <Label>Endereço</Label>
             <Input value={endereco} onChange={(e) => setEndereco(e.target.value)} />
+          </div>
+          <div>
+            <Label htmlFor="nova-obra-cpf-cnpj">CPF/CNPJ da obra</Label>
+            <Input id="nova-obra-cpf-cnpj" value={cpfCnpj} onChange={(e) => setCpfCnpj(formatarDocumento(e.target.value))}
+              placeholder="CNPJ do condomínio/empresa ou CPF" />
+            {validarDocumento(cpfCnpj) === 'invalido' && (
+              <p className="text-xs text-amber-600 mt-1">Dígito verificador não confere — confira o número.</p>
+            )}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>

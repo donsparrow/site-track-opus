@@ -15,11 +15,29 @@ import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { HardHat, Plus, Pencil, Trash2, Search } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, Columns3, Copy, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { formatarDocumento, normalizarDocumento, validarDocumento } from '@/lib/documento';
+import { formatarDataBR } from '@/lib/dataLocal';
+import { COLUNAS_OBRAS, useObrasColunas, type ColunaObraId } from '@/features/obras/useObrasColunas';
 import { toast } from 'sonner';
 import NovaObraDialog from '@/components/NovaObraDialog';
 import { calcBusinessDays } from '@/lib/dias';
 
+
+type CampoOrdem = 'nome' | 'cliente' | 'inicio' | 'termino' | 'prazo';
+const ORDENAVEIS: Partial<Record<ColunaObraId, CampoOrdem>> = {
+  cliente: 'cliente', inicio: 'inicio', termino: 'termino', prazo: 'prazo',
+};
+const valorOrdem = (o: any, campo: CampoOrdem): string | number | null => {
+  switch (campo) {
+    case 'nome': return o.nome || null;
+    case 'cliente': return o.clientes?.nome || null;
+    case 'inicio': return o.data_inicio || null;
+    case 'termino': return o.data_fim_prevista || null;
+    case 'prazo': return o.prazo_contratual_dias || null;
+  }
+};
 
 const statusLabels: Record<string, string> = {
   planejamento: 'Planejamento',
@@ -57,12 +75,76 @@ export default function Obras() {
   const [busca, setBusca] = useState('');
   const [filtroStatus, setFiltroStatus] = useState('todos');
   const todasObras = filterObras(obrasData ?? []);
+  const { visiveis, alternar, restaurarPadrao } = useObrasColunas();
+  const [ordem, setOrdem] = useState<{ campo: CampoOrdem; dir: 'asc' | 'desc' } | null>(null);
+  const alternarOrdem = (campo: CampoOrdem) => setOrdem(atual =>
+    atual?.campo !== campo ? { campo, dir: 'asc' } : atual.dir === 'asc' ? { campo, dir: 'desc' } : null);
   const obras = useMemo(() => {
     const q = busca.trim().toLowerCase();
-    return todasObras.filter(o =>
+    const doc = normalizarDocumento(busca);
+    const filtradas = todasObras.filter(o =>
       (filtroStatus === 'todos' || o.status === filtroStatus) &&
-      (!q || (o.nome ?? '').toLowerCase().includes(q) || (o.clientes?.nome ?? '').toLowerCase().includes(q)));
-  }, [todasObras, busca, filtroStatus]);
+      (!q || (o.nome ?? '').toLowerCase().includes(q) || (o.clientes?.nome ?? '').toLowerCase().includes(q)
+        || (doc.length >= 3 && (o.cpf_cnpj ?? '').includes(doc))));
+    if (!ordem) return filtradas;
+    const sinal = ordem.dir === 'asc' ? 1 : -1;
+    return [...filtradas].sort((a, b) => {
+      const va = valorOrdem(a, ordem.campo);
+      const vb = valorOrdem(b, ordem.campo);
+      if (va === null && vb === null) return 0;
+      if (va === null) return 1;
+      if (vb === null) return -1;
+      if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * sinal;
+      return String(va).localeCompare(String(vb), 'pt-BR') * sinal;
+    });
+  }, [todasObras, busca, filtroStatus, ordem]);
+  const colunas = COLUNAS_OBRAS.filter(c => visiveis.includes(c.id));
+  const copiarDocumento = (e: React.MouseEvent, valor: string) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(valor).then(
+      () => toast.success('CPF/CNPJ copiado'),
+      () => toast.error('Não foi possível copiar'),
+    );
+  };
+  const celula = (id: ColunaObraId, obra: any) => {
+    switch (id) {
+      case 'cliente': return obra.clientes?.nome || '—';
+      case 'cpf_cnpj': {
+        const doc = formatarDocumento(obra.cpf_cnpj);
+        if (!doc) return '—';
+        return (
+          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+            {doc}
+            <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label="Copiar CPF/CNPJ"
+              onClick={(e) => copiarDocumento(e, doc)} onKeyDown={(e) => e.stopPropagation()}>
+              <Copy className="h-3.5 w-3.5" />
+            </Button>
+          </span>
+        );
+      }
+      case 'endereco': return obra.endereco || '—';
+      case 'responsavel': return obra.responsavel_tecnico || '—';
+      case 'crea_cau': return obra.crea_cau || '—';
+      case 'inicio': return formatarDataBR(obra.data_inicio);
+      case 'termino': return formatarDataBR(obra.data_fim_prevista);
+      case 'prazo': return obra.prazo_contratual_dias || '—';
+      case 'status': return <Badge variant="outline">{statusLabels[obra.status] || obra.status}</Badge>;
+    }
+  };
+  const cabecalho = (rotulo: string, campo?: CampoOrdem) => {
+    if (!campo) return rotulo;
+    const ativa = ordem?.campo === campo ? ordem.dir : null;
+    const Icone = ativa === 'asc' ? ArrowUp : ativa === 'desc' ? ArrowDown : ArrowUpDown;
+    return (
+      <button type="button" onClick={() => alternarOrdem(campo)}
+        className="inline-flex items-center gap-1 whitespace-nowrap rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        {rotulo}
+        <Icone className={`h-3.5 w-3.5 ${ativa ? '' : 'opacity-50'}`} />
+      </button>
+    );
+  };
+  const ariaSort = (campo?: CampoOrdem) =>
+    campo && ordem?.campo === campo ? (ordem.dir === 'asc' ? 'ascending' : 'descending') : undefined;
   const vazioTexto = todasObras.length === 0 ? 'Nenhuma obra cadastrada' : 'Nenhuma obra encontrada';
   const abrirObra = (id: string) => navigate(`/obras/${id}`);
   const onKeyAbrir = (e: React.KeyboardEvent, id: string) => {
@@ -95,6 +177,7 @@ export default function Obras() {
   const openEdit = (obra: any) => {
     setEditObra({
       ...obra,
+      cpf_cnpj: formatarDocumento(obra.cpf_cnpj),
       prazo_contratual_dias: obra.prazo_contratual_dias || 0,
     });
     setEditOpen(true);
@@ -106,6 +189,7 @@ export default function Obras() {
     const { error } = await supabase.from('obras').update({
       nome: editObra.nome,
       endereco: editObra.endereco || null,
+      cpf_cnpj: normalizarDocumento(editObra.cpf_cnpj || '') || null,
       responsavel_tecnico: editObra.responsavel_tecnico || null,
       crea_cau: editObra.crea_cau || null,
       cliente_id: editObra.cliente_id || null,
@@ -153,7 +237,7 @@ export default function Obras() {
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar por obra ou cliente" className="min-h-10 pl-9" aria-label="Buscar obras" />
+          <Input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar por obra, cliente ou CPF/CNPJ" className="min-h-10 pl-9" aria-label="Buscar obras" />
         </div>
         <Select value={filtroStatus} onValueChange={setFiltroStatus}>
           <SelectTrigger className="min-h-10 sm:w-52" aria-label="Filtrar por status"><SelectValue /></SelectTrigger>
@@ -162,6 +246,23 @@ export default function Obras() {
             {Object.entries(statusLabels).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
           </SelectContent>
         </Select>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="min-h-10">
+              <Columns3 className="h-4 w-4 mr-2" /> Colunas
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            {COLUNAS_OBRAS.map(c => (
+              <DropdownMenuCheckboxItem key={c.id} checked={visiveis.includes(c.id)}
+                onCheckedChange={() => alternar(c.id)} onSelect={(e) => e.preventDefault()}>
+                {c.rotulo}
+              </DropdownMenuCheckboxItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => restaurarPadrao()}>Restaurar padrão</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <Card>
@@ -170,33 +271,23 @@ export default function Obras() {
 <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Nome</TableHead>
-                <TableHead>Cliente</TableHead>
-                <TableHead>Endereço</TableHead>
-                <TableHead>Início</TableHead>
-                <TableHead>Término</TableHead>
-                <TableHead>Prazo (dias úteis)</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead aria-sort={ariaSort('nome')}>{cabecalho('Nome', 'nome')}</TableHead>
+                {colunas.map(c => (
+                  <TableHead key={c.id} aria-sort={ariaSort(ORDENAVEIS[c.id])}>{cabecalho(c.rotulo, ORDENAVEIS[c.id])}</TableHead>
+                ))}
                 {canManage && <TableHead>Ações</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
               {obras.length === 0 && (
-                <TableRow><TableCell colSpan={canManage ? 8 : 7} className="text-center text-muted-foreground py-8">{vazioTexto}</TableCell></TableRow>
+                <TableRow><TableCell colSpan={1 + colunas.length + (canManage ? 1 : 0)} className="text-center text-muted-foreground py-8">{vazioTexto}</TableCell></TableRow>
               )}
               {obras.map(obra => (
                 <TableRow key={obra.id} tabIndex={0} role="link" aria-label={`Abrir obra ${obra.nome}`}
                   className="cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={() => abrirObra(obra.id)} onKeyDown={(e) => onKeyAbrir(e, obra.id)}>
                   <TableCell className="font-medium">{obra.nome}</TableCell>
-                  <TableCell>{obra.clientes?.nome || '—'}</TableCell>
-                  <TableCell>{obra.endereco || '—'}</TableCell>
-                  <TableCell>{obra.data_inicio || '—'}</TableCell>
-                  <TableCell>{obra.data_fim_prevista || '—'}</TableCell>
-                  <TableCell>{obra.prazo_contratual_dias || '—'}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{statusLabels[obra.status] || obra.status}</Badge>
-                  </TableCell>
+                  {colunas.map(c => <TableCell key={c.id}>{celula(c.id, obra)}</TableCell>)}
                   {canManage && (
                     <TableCell>
                       {renderActions(obra)}
@@ -214,7 +305,11 @@ export default function Obras() {
    className="cursor-pointer transition hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
    onClick={() => abrirObra(obra.id)} onKeyDown={(e) => onKeyAbrir(e, obra.id)}><CardContent className="p-4 space-y-3">
  <h3 className="font-semibold break-words">{obra.nome}</h3>
- <div className="space-y-1 text-sm break-words"><p>Cliente: {obra.clientes?.nome || '—'}</p><p>Endereço: {obra.endereco || '—'}</p><Badge variant="outline">{statusLabels[obra.status] || obra.status}</Badge></div>
+ <div className="space-y-1 text-sm break-words">
+   {colunas.map(c => c.id === 'status'
+     ? <div key={c.id}>{celula(c.id, obra)}</div>
+     : <div key={c.id} className="flex flex-wrap items-center gap-x-1"><span>{c.rotulo}:</span> {celula(c.id, obra)}</div>)}
+ </div>
  {canManage && renderActions(obra)}
  </CardContent></Card>
  ))}
@@ -239,6 +334,15 @@ export default function Obras() {
               <div>
                 <Label>Endereço *</Label>
                 <Input value={editObra.endereco || ''} onChange={e => setEditObra({ ...editObra, endereco: e.target.value })} />
+              </div>
+              <div>
+                <Label htmlFor="editar-obra-cpf-cnpj">CPF/CNPJ da obra</Label>
+                <Input id="editar-obra-cpf-cnpj" value={editObra.cpf_cnpj || ''}
+                  onChange={e => setEditObra({ ...editObra, cpf_cnpj: formatarDocumento(e.target.value) })}
+                  placeholder="CNPJ do condomínio/empresa ou CPF" />
+                {validarDocumento(editObra.cpf_cnpj || '') === 'invalido' && (
+                  <p className="text-xs text-amber-600 mt-1">Dígito verificador não confere — confira o número.</p>
+                )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
