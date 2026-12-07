@@ -1596,6 +1596,7 @@ export type Database = {
           exibir_pagamentos_cliente: boolean
           id: string
           nome: string
+          numero_contrato: string | null
           prazo_contratual_dias: number | null
           responsavel_tecnico: string | null
           status: string
@@ -1615,6 +1616,7 @@ export type Database = {
           exibir_pagamentos_cliente?: boolean
           id?: string
           nome: string
+          numero_contrato?: string | null
           prazo_contratual_dias?: number | null
           responsavel_tecnico?: string | null
           status?: string
@@ -1633,6 +1635,7 @@ export type Database = {
           exibir_pagamentos_cliente?: boolean
           id?: string
           nome?: string
+          numero_contrato?: string | null
           prazo_contratual_dias?: number | null
           responsavel_tecnico?: string | null
           status?: string

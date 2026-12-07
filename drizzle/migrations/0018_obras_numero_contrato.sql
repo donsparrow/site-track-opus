@@ -1,0 +1,2 @@
+ALTER TABLE public.obras ADD COLUMN IF NOT EXISTS numero_contrato text;
+COMMENT ON COLUMN public.obras.numero_contrato IS 'Número do contrato da obra no formato numero/ano (ex.: 807/2026). Numeração contínua, não zera por ano.';
