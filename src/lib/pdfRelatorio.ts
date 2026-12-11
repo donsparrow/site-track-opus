@@ -376,13 +376,18 @@ export async function gerarRelatorioPDF(data: RelatorioPDFData) {
   };
 
   const infoRow = (label: string, value: string) => {
-    checkPage(6);
+    // Quebra o valor na largura disponível (medida com a fonte do valor).
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    const maxW = pageW - MARGIN - (MARGIN + 45);
+    const linhas: string[] = doc.splitTextToSize(value || '—', maxW);
+    checkPage(5 * linhas.length + 1);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     doc.text(`${label}:`, MARGIN, y);
     doc.setFont('helvetica', 'normal');
-    doc.text(value || '—', MARGIN + 45, y);
-    y += 5;
+    doc.text(linhas, MARGIN + 45, y);
+    y += 5 * linhas.length;
   };
 
   // =========== COVER PAGE ===========
