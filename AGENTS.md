@@ -44,3 +44,4 @@
   componentes compartilhados.
 - Gate module create/edit/delete buttons through `src/hooks/useAcoesModulo.ts` instead of `canEdit`; external roles never write and worker actions follow stored per-module permissions.
 - Format, normalize and validate CPF/CNPJ only through `src/lib/documento.ts`, storing the normalized value; CNPJ may be alphanumeric, so digit-only masks or validators would corrupt it.
+- Read the "Executado × pago" comparison only through the `fisico_financeiro_obra` RPC in `src/features/fisico-financeiro`, and send the work's own `empresa_id` on every write to its tables; client roles must never read those tables and the insert trigger would otherwise stamp the saver's company.
