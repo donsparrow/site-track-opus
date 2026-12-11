@@ -1536,6 +1536,49 @@ export type Database = {
           },
         ]
       }
+      obra_aditivo_valores: {
+        Row: {
+          aditivo_id: string
+          created_at: string
+          empresa_id: string | null
+          obra_id: string
+          updated_at: string
+          valor: number
+        }
+        ComputedFields: never
+        Insert: {
+          aditivo_id: string
+          created_at?: string
+          empresa_id?: string | null
+          obra_id: string
+          updated_at?: string
+          valor: number
+        }
+        Update: {
+          aditivo_id?: string
+          created_at?: string
+          empresa_id?: string | null
+          obra_id?: string
+          updated_at?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "obra_aditivo_valores_aditivo_id_fkey"
+            columns: ["aditivo_id"]
+            isOneToOne: true
+            referencedRelation: "obra_aditivos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "obra_aditivo_valores_obra_id_fkey"
+            columns: ["obra_id"]
+            isOneToOne: false
+            referencedRelation: "obras"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       obra_aditivos: {
         Row: {
           created_at: string
@@ -1581,6 +1624,45 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      obra_fisico_financeiro: {
+        Row: {
+          created_at: string
+          empresa_id: string | null
+          exibir_cliente: boolean
+          obra_id: string
+          observacao_tecnica: string | null
+          updated_at: string
+          valor_contrato: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          empresa_id?: string | null
+          exibir_cliente?: boolean
+          obra_id: string
+          observacao_tecnica?: string | null
+          updated_at?: string
+          valor_contrato?: number | null
+        }
+        Update: {
+          created_at?: string
+          empresa_id?: string | null
+          exibir_cliente?: boolean
+          obra_id?: string
+          observacao_tecnica?: string | null
+          updated_at?: string
+          valor_contrato?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "obra_fisico_financeiro_obra_id_fkey"
+            columns: ["obra_id"]
+            isOneToOne: true
+            referencedRelation: "obras"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       obras: {
         Row: {
@@ -2498,6 +2580,19 @@ export type Database = {
         Returns: number
       }
       excluir_pdf_assinado: { Args: { _id: string }; Returns: undefined }
+      fisico_financeiro_obra: {
+        Args: { _obra_id: string }
+        Returns: {
+          aditivos: Json
+          exibir_cliente: boolean
+          observacao_tecnica: string
+          parcelas_pagas: number
+          parcelas_total: number
+          total_lancado: number
+          total_pago: number
+          valor_contrato: number
+        }[]
+      }
       get_empresa_branding:
         | {
             Args: Record<PropertyKey, never>
