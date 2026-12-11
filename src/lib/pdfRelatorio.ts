@@ -394,8 +394,16 @@ export async function gerarRelatorioPDF(data: RelatorioPDFData) {
   let coverY = 40;
   if (logoDataUrl) {
     try {
-      doc.addImage(logoDataUrl, 'PNG', pageW / 2 - 20, coverY, 40, 40, 'logo-empresa', 'FAST');
-      coverY += 48;
+      // Preserva a proporção da logo em uma caixa máx. de 60x40 mm (fallback 40x40).
+      let logoW = 40;
+      let logoH = 40;
+      if (logoNatW > 0 && logoNatH > 0) {
+        const ratio = logoNatW / logoNatH;
+        logoW = 40 * ratio;
+        if (logoW > 60) { logoW = 60; logoH = 60 / ratio; }
+      }
+      doc.addImage(logoDataUrl, 'PNG', pageW / 2 - logoW / 2, coverY, logoW, logoH, 'logo-empresa', 'FAST');
+      coverY += logoH + 8;
     } catch { coverY += 10; }
   }
 
@@ -454,8 +462,10 @@ export async function gerarRelatorioPDF(data: RelatorioPDFData) {
     doc.setFontSize(10);
     doc.text(`${item.label}:`, pageW / 2 - 60, coverY);
     doc.setFont('helvetica', 'normal');
-    doc.text(item.value, pageW / 2 + 5, coverY);
-    coverY += 8;
+    const maxW = pageW - MARGIN - (pageW / 2 + 5);
+    const linhas: string[] = doc.splitTextToSize(item.value, maxW);
+    doc.text(linhas, pageW / 2 + 5, coverY);
+    coverY += 8 + (linhas.length - 1) * 5;
   });
 
   // =========== PAGE 2: EXECUTIVE SUMMARY ===========

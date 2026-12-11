@@ -98,6 +98,17 @@ export async function gerarDashboardPDF(data: DashboardPDFData) {
     const resolvedLogo = (await resolveLogoUrl(emp.logo_url)) || emp.logo_url;
     logoDataUrl = await loadImageAsDataUrl(resolvedLogo);
   }
+  // Dimensões naturais da logo, para preservar a proporção na capa e no cabeçalho.
+  let logoNatW = 0;
+  let logoNatH = 0;
+  if (logoDataUrl) {
+    await new Promise<void>((resolve) => {
+      const tmpImg = new Image();
+      tmpImg.onload = () => { logoNatW = tmpImg.naturalWidth; logoNatH = tmpImg.naturalHeight; resolve(); };
+      tmpImg.onerror = () => resolve();
+      tmpImg.src = logoDataUrl!;
+    });
+  }
 
   // Helpers
   const addHeader = (): number => {
@@ -109,8 +120,15 @@ export async function gerarDashboardPDF(data: DashboardPDFData) {
     let hx = MARGIN;
     if (logoDataUrl) {
       try {
-        doc.addImage(logoDataUrl, 'JPEG', MARGIN, 8, 18, 18);
-        hx = MARGIN + 22;
+        let logoW = 18;
+        let logoH = 18;
+        if (logoNatW > 0 && logoNatH > 0) {
+          const ratio = logoNatW / logoNatH;
+          logoW = 18 * ratio;
+          if (logoW > 30) { logoW = 30; logoH = 30 / ratio; }
+        }
+        doc.addImage(logoDataUrl, 'JPEG', MARGIN, 8, logoW, logoH);
+        hx = MARGIN + logoW + 4;
       } catch { /* skip */ }
     }
     doc.setFontSize(11);
@@ -200,8 +218,15 @@ export async function gerarDashboardPDF(data: DashboardPDFData) {
   let coverY = 40;
   if (logoDataUrl) {
     try {
-      doc.addImage(logoDataUrl, 'JPEG', pageW / 2 - 20, coverY, 40, 40);
-      coverY += 48;
+      let logoW = 40;
+      let logoH = 40;
+      if (logoNatW > 0 && logoNatH > 0) {
+        const ratio = logoNatW / logoNatH;
+        logoW = 40 * ratio;
+        if (logoW > 60) { logoW = 60; logoH = 60 / ratio; }
+      }
+      doc.addImage(logoDataUrl, 'JPEG', pageW / 2 - logoW / 2, coverY, logoW, logoH);
+      coverY += logoH + 8;
     } catch { coverY += 10; }
   }
 
@@ -248,8 +273,10 @@ export async function gerarDashboardPDF(data: DashboardPDFData) {
     doc.setFont('helvetica', 'bold');
     doc.text(`${item.label}:`, pageW / 2 - 60, coverY);
     doc.setFont('helvetica', 'normal');
-    doc.text(item.value, pageW / 2 + 5, coverY);
-    coverY += 8;
+    const maxW = pageW - MARGIN - (pageW / 2 + 5);
+    const linhas: string[] = doc.splitTextToSize(item.value, maxW);
+    doc.text(linhas, pageW / 2 + 5, coverY);
+    coverY += 8 + (linhas.length - 1) * 5;
   });
 
   addFooter();
