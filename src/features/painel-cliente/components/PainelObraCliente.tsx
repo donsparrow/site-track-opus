@@ -14,6 +14,7 @@ import DiariosRecentesCard from './DiariosRecentesCard';
 import ProximasEtapasCard from './ProximasEtapasCard';
 import DocumentosRecentesCard from './DocumentosRecentesCard';
 import PagamentosCard from './PagamentosCard';
+import ExecutadoPagoCard from '@/features/fisico-financeiro/components/ExecutadoPagoCard';
 
 const FALHA = 'Não foi possível carregar esta seção.';
 
@@ -79,6 +80,9 @@ export default function PainelObraCliente({ obraId: obraFixa }: { obraId?: strin
           </div>
           {!trabalhador && obra.exibir_pagamentos_cliente && (
             <DashboardErrorBoundary fallbackTitle={FALHA}><PagamentosCard obraId={obra.id} /></DashboardErrorBoundary>
+          )}
+          {!trabalhador && (
+            <DashboardErrorBoundary fallbackTitle={FALHA}><ExecutadoPagoCard obraId={obra.id} modo="cliente" /></DashboardErrorBoundary>
           )}
         </div>
       )}

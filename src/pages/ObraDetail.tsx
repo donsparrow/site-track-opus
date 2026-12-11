@@ -22,6 +22,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { gerarDashboardPDF } from '@/lib/pdfDashboard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import ClienteCard from '@/features/obra-detalhe/ClienteCard';
+import ExecutadoPagoCard from '@/features/fisico-financeiro/components/ExecutadoPagoCard';
 import { AndamentoPrazoCard, CronogramaAba, DiarioAba, RelatoriosAba, LaudosAba, EquipeAba } from '@/features/obra-detalhe/Abas';
 
 interface Parcela {
@@ -406,7 +407,7 @@ function ObraDetailInterna() {
               </CardContent>
             </Card>
             {[
-              { label: 'Total Contrato', value: financeiro.contrato, color: 'text-foreground' },
+              { label: 'Total lançado', value: financeiro.contrato, color: 'text-foreground' },
               { label: 'Recebido', value: financeiro.recebido, color: 'text-success' },
               { label: 'A Receber', value: financeiro.aReceber, color: 'text-warning' },
               { label: 'Gastos', value: financeiro.gasto, color: 'text-destructive' },
@@ -453,6 +454,7 @@ function ObraDetailInterna() {
 
         {/* Financeiro fica sempre montado (oculto) para o gráfico continuar disponível na exportação do PDF */}
         <TabsContent value="financeiro" forceMount className="mt-0 space-y-6 data-[state=inactive]:hidden">
+          <ExecutadoPagoCard obraId={id!} modo="diretor" />
           {financeiro.contrato > 0 && (
             <Card>
               <CardHeader><CardTitle className="font-display text-base">Visão Financeira</CardTitle></CardHeader>
