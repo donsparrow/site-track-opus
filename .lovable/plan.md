@@ -48,7 +48,8 @@ Contrato + aditivos | Lançado no Financeiro | Recebido | Ainda não lançado
 3. `src/features/fisico-financeiro/queryKeys.ts` e `hooks/useFisicoFinanceiro.ts` — leitura e gravação.
 4. `components/ExecutadoPagoCard.tsx` e `components/ConfigurarFisicoFinanceiroDialog.tsx`.
 5. Integração: uma linha no topo da aba Financeiro em `src/pages/ObraDetail.tsx` e uma linha depois do `PagamentosCard` em `PainelObraCliente.tsx`, com a condição de não ser funcionário (independente de `exibir_pagamentos_cliente`).
-6. Conferência: testes, compilação e a tela em 375, 768 e 1280 px, como diretor e como síndico/cliente.
+6. Em `src/pages/ObraDetail.tsx`, na aba Financeiro, trocar apenas o texto do rótulo "Total Contrato" por "Total lançado" — sem alterar cálculo, variável nem layout.
+7. Conferência: testes, compilação e a tela em 375, 768 e 1280 px, como diretor e como síndico/cliente.
 
 ## Detalhes técnicos
 
@@ -64,5 +65,5 @@ Contrato + aditivos | Lançado no Financeiro | Recebido | Ainda não lançado
 
 ## Observações
 
-- A aba Financeiro da obra já mostra "Total Contrato", que é a soma das receitas lançadas. O cartão novo usa o valor do contrato informado em "Configurar"; os dois números podem diferir, e a linha de conferência mostra essa diferença.
+- O número que a aba Financeiro chamava de "Total Contrato" é a soma das receitas lançadas; com o rótulo novo "Total lançado" ele deixa de se confundir com o valor do contrato informado em "Configurar".
 - Se o cronograma for alterado em outra tela, o cartão atualiza ao reabrir a obra.
