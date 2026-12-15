@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Trash2, Plus, Link2, Lock } from 'lucide-react';
 import {
@@ -94,7 +94,15 @@ export default function LancamentosTab({
             <SelectTrigger className="w-full sm:w-[220px]"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value={TODOS}>Todos</SelectItem>
-              {funcionarios.map((f) => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
+              {funcionarios.filter((f) => f.ativo).map((f) => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
+              {funcionarios.some((f) => !f.ativo) && (
+                <SelectGroup>
+                  <SelectLabel>Afastados</SelectLabel>
+                  {funcionarios.filter((f) => !f.ativo).map((f) => (
+                    <SelectItem key={f.id} value={f.id} className="text-amber-700">{f.nome}</SelectItem>
+                  ))}
+                </SelectGroup>
+              )}
             </SelectContent>
           </Select>
         </div>
@@ -121,9 +129,20 @@ export default function LancamentosTab({
               <Select value={funcionarioId} onValueChange={setFuncionarioId}>
                 <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
                 <SelectContent>
-                  {funcionarios.map((f) => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
+                  {funcionarios.filter((f) => f.ativo).map((f) => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
+                  {funcionarios.some((f) => !f.ativo) && (
+                    <SelectGroup>
+                      <SelectLabel>Afastados</SelectLabel>
+                      {funcionarios.filter((f) => !f.ativo).map((f) => (
+                        <SelectItem key={f.id} value={f.id} className="text-amber-700">{f.nome}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  )}
                 </SelectContent>
               </Select>
+              {funcionarios.find((f) => f.id === funcionarioId)?.ativo === false && (
+                <p className="text-xs text-amber-700 mt-1">Funcionário afastado — confira antes de lançar.</p>
+              )}
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Data</Label>
@@ -225,7 +244,7 @@ export default function LancamentosTab({
                 {lancamentos.map((l) => (
                   <TableRow key={l.id}>
                     <TableCell>{parseISODate(l.data).toLocaleDateString('pt-BR')}</TableCell>
-                    <TableCell className="font-medium">{nome(l.funcionario_id)}</TableCell>
+                    <TableCell className={`font-medium ${funcionarios.find((f) => f.id === l.funcionario_id)?.ativo === false ? 'text-amber-700' : ''}`}>{nome(l.funcionario_id)}</TableCell>
                     <TableCell>
                       <Badge variant={l.tipo === 'bonus' ? 'default' : 'secondary'} className="capitalize">
                         {TIPOS_LANCAMENTO.find((t) => t.valor === l.tipo)?.label ?? l.tipo}

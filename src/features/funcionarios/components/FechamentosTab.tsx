@@ -155,7 +155,7 @@ export default function FechamentosTab({
               {funcionarios.some((f) => !f.ativo) && (
                 <SelectGroup>
                   <SelectLabel>Afastados</SelectLabel>
-                  {funcionarios.filter((f) => !f.ativo).map((f) => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
+                  {funcionarios.filter((f) => !f.ativo).map((f) => <SelectItem key={f.id} value={f.id} className="text-amber-700">{f.nome}</SelectItem>)}
                 </SelectGroup>
               )}
             </SelectContent>
