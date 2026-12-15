@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { calcBusinessDays } from './dias';
+import { hojeLocal } from './dataLocal';
 import { calcularProgressoOriginal, type AtividadeProgresso } from './progressoFisico';
 import {
   prazoContratualBase,
@@ -209,14 +210,19 @@ async function carregarDadosAoVivo(
     .order('data', { ascending: true })
     .limit(1)
     .maybeSingle();
-  const dataInicioReal = primeiroDiario?.data || '';
 
   // Prazo contratual da obra + aditivos
   const { data: obra } = await supabase
     .from('obras')
-    .select('prazo_contratual_dias, data_inicio, data_fim_prevista')
+    .select('prazo_contratual_dias, data_inicio, data_fim_prevista, data_inicio_prazo')
     .eq('id', obraId)
     .maybeSingle();
+
+  // Marco zero do prazo: data definida na obra; sem ela, o primeiro diário. Marco futuro = não iniciada.
+  const marcoPrazo = (obra?.data_inicio_prazo as string | null) || null;
+  const dataInicioReal: string = marcoPrazo
+    ? (marcoPrazo > hojeLocal() ? '' : marcoPrazo)
+    : (primeiroDiario?.data || '');
 
   const prazoBase = prazoContratualBase(obra || {});
 

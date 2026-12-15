@@ -24,6 +24,7 @@ import { COLUNAS_OBRAS, useObrasColunas, type ColunaObraId } from '@/features/ob
 import { toast } from 'sonner';
 import NovaObraDialog from '@/components/NovaObraDialog';
 import { calcBusinessDays } from '@/lib/dias';
+import { cronogramaKeys } from '@/features/cronograma/queryKeys';
 
 
 type CampoOrdem = 'nome' | 'cliente' | 'contrato' | 'inicio' | 'termino' | 'prazo';
@@ -174,6 +175,7 @@ export default function Obras() {
     void queryClient.invalidateQueries({ queryKey: ['obrasLista'] });
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     if (obraId) void queryClient.invalidateQueries({ queryKey: ['obraDetalhe', obraId] });
+    if (obraId) void queryClient.invalidateQueries({ queryKey: cronogramaKeys.obraPrazo(obraId) });
   };
 
   const handleDelete = async (id: string) => {
@@ -229,6 +231,7 @@ export default function Obras() {
       data_inicio: editObra.data_inicio || null,
       data_fim_prevista: editObra.data_fim_prevista || null,
       prazo_contratual_dias: editObra.prazo_contratual_dias || 0,
+      data_inicio_prazo: editObra.data_inicio_prazo || null,
       status: editObra.status,
       ...(canManage ? { exibir_pagamentos_cliente: !!editObra.exibir_pagamentos_cliente } : {}),
     }).eq('id', editObra.id);
@@ -449,6 +452,16 @@ export default function Obras() {
                   onChange={e => setEditObra({ ...editObra, prazo_contratual_dias: parseInt(e.target.value) || 0 })}
                 />
                 <p className="text-xs text-muted-foreground mt-1">Calculado automaticamente pelas datas, mas pode ser ajustado manualmente.</p>
+              </div>
+              <div>
+                <Label htmlFor="editar-obra-inicio-prazo">Início da contagem do prazo (opcional)</Label>
+                <Input
+                  id="editar-obra-inicio-prazo"
+                  type="date"
+                  value={editObra.data_inicio_prazo || ''}
+                  onChange={e => setEditObra({ ...editObra, data_inicio_prazo: e.target.value })}
+                />
+                <p className="text-xs text-muted-foreground mt-1">Use quando houver serviços preliminares antes do início efetivo. Em branco, o prazo conta a partir do primeiro diário.</p>
               </div>
               {canManage && (
                 <div className="flex items-start justify-between gap-4 rounded-md border p-3">

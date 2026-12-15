@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { cronogramaKeys } from '../queryKeys';
 import { prazoContratualBase } from '@/lib/prazoObra';
+import { hojeLocal } from '@/lib/dataLocal';
 
 export interface ParalisacaoPrazo { data_inicio: string; data_fim: string | null }
 
@@ -23,7 +24,7 @@ export function useObraPrazoInfo(obraId: string) {
     enabled: !!obraId,
     queryFn: async (): Promise<ObraPrazoInfo> => {
       const [obraRes, diarioRes] = await Promise.all([
-        supabase.from('obras').select('prazo_contratual_dias, status, data_fim_prevista, data_inicio').eq('id', obraId).maybeSingle(),
+        supabase.from('obras').select('prazo_contratual_dias, status, data_fim_prevista, data_inicio, data_inicio_prazo').eq('id', obraId).maybeSingle(),
         supabase.from('diario_obra').select('id, data').eq('obra_id', obraId),
       ]);
       if (obraRes.error) throw obraRes.error;
@@ -37,9 +38,12 @@ export function useObraPrazoInfo(obraId: string) {
         if (parRes.error) throw parRes.error;
         paralisacoes = (parRes.data ?? []).filter(p => p.data_inicio) as ParalisacaoPrazo[];
       }
+      // Marco zero do prazo: data definida na obra; sem ela, o primeiro diário. Marco futuro = não iniciada.
+      const marco = (obraRes.data?.data_inicio_prazo as string | null) || null;
+      const inicioPrazo = marco ? (marco > hojeLocal() ? null : marco) : (datasDiarios[0] ?? null);
       return {
         prazoContratual: prazoContratualBase(obraRes.data ?? {}),
-        primeiroDiario: datasDiarios[0] ?? null,
+        primeiroDiario: inicioPrazo,
         ultimoDiario: datasDiarios[datasDiarios.length - 1] ?? null,
         obraStatus: (obraRes.data?.status as string | null) ?? null,
         dataFimPrevista: obraRes.data?.data_fim_prevista || null,
