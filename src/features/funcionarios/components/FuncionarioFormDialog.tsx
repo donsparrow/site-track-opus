@@ -3,7 +3,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DIAS_SEMANA, type Funcionario, type FuncionarioFormValues, type ObraOption } from '../types';
 
@@ -26,7 +25,6 @@ export default function FuncionarioFormDialog({ open, onOpenChange, funcionario,
   const [dias, setDias] = useState<number[]>([1, 2, 3, 4, 5]);
   const [obraSel, setObraSel] = useState<string>(AVULSA);
   const [obraTexto, setObraTexto] = useState('');
-  const [ativo, setAtivo] = useState(true);
   const [foto, setFoto] = useState<File | null>(null);
 
   useEffect(() => {
@@ -38,7 +36,6 @@ export default function FuncionarioFormDialog({ open, onOpenChange, funcionario,
     setDias(funcionario?.dias_padrao ?? [1, 2, 3, 4, 5]);
     setObraSel(funcionario?.obra_atual_id ?? AVULSA);
     setObraTexto(funcionario?.obra_atual_texto ?? '');
-    setAtivo(funcionario?.ativo ?? true);
     setFoto(null);
   }, [open, funcionario]);
 
@@ -55,7 +52,7 @@ export default function FuncionarioFormDialog({ open, onOpenChange, funcionario,
       dias_padrao: dias,
       obra_atual_id: obraSel === AVULSA ? null : obraSel,
       obra_atual_texto: obraTexto,
-      ativo,
+      ativo: funcionario ? funcionario.ativo : true,
       fotoFile: foto,
     });
   };
@@ -112,7 +109,7 @@ export default function FuncionarioFormDialog({ open, onOpenChange, funcionario,
             </div>
           </div>
 
-          {ativo && <div className="space-y-2">
+          {(!funcionario || funcionario.ativo === true) && <div className="space-y-2">
             <Label>Obra atual</Label>
             <Select value={obraSel} onValueChange={setObraSel}>
               <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
@@ -131,14 +128,6 @@ export default function FuncionarioFormDialog({ open, onOpenChange, funcionario,
               />
             )}
           </div>}
-
-          <div className="flex items-center justify-between rounded-md border p-3">
-            <div>
-              <Label>Ativo</Label>
-              <p className="text-xs text-muted-foreground">Desligado = afastado (sem obra e sem diárias)</p>
-            </div>
-            <Switch checked={ativo} onCheckedChange={setAtivo} />
-          </div>
         </div>
 
         <DialogFooter>

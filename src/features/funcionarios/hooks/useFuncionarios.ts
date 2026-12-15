@@ -56,7 +56,6 @@ export function useFuncionariosMutations() {
         dias_padrao: values.dias_padrao,
         obra_atual_id: values.obra_atual_id,
         obra_atual_texto: values.obra_atual_id ? null : values.obra_atual_texto.trim() || null,
-        ativo: values.ativo,
         ...(values.ativo === false ? { obra_atual_id: null, obra_atual_texto: null } : {}),
         ...(foto_url ? { foto_url } : {}),
       };
@@ -66,7 +65,7 @@ export function useFuncionariosMutations() {
         if (error) throw error;
       } else {
         if (!empresaId) throw new Error('Empresa não identificada');
-        const { error } = await supabase.from('funcionarios').insert({ ...payload, empresa_id: empresaId });
+        const { error } = await supabase.from('funcionarios').insert({ ...payload, ativo: true, inativo_desde: null, empresa_id: empresaId });
         if (error) throw error;
       }
     },
