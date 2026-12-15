@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertCircle, ChevronLeft, ChevronRight, Lock, RotateCcw } from 'lucide-react';
@@ -151,7 +151,13 @@ export default function FechamentosTab({
           <Select value={funcionarioId ?? ''} onValueChange={(v) => onChangeFuncionario(v)}>
             <SelectTrigger className="w-full sm:w-[240px]"><SelectValue placeholder="Selecione o funcionário" /></SelectTrigger>
             <SelectContent>
-              {funcionarios.map((f) => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
+              {funcionarios.filter((f) => f.ativo).map((f) => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
+              {funcionarios.some((f) => !f.ativo) && (
+                <SelectGroup>
+                  <SelectLabel>Afastados</SelectLabel>
+                  {funcionarios.filter((f) => !f.ativo).map((f) => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
+                </SelectGroup>
+              )}
             </SelectContent>
           </Select>
         </div>

@@ -141,6 +141,13 @@
       "when": 1797013596619,
       "tag": "0019_obra_fisico_financeiro",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797336068490,
+      "tag": "0020_funcionarios_inativo_desde",
+      "breakpoints": true
     }
   ]
 }

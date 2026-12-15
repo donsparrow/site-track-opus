@@ -1269,6 +1269,7 @@ export type Database = {
           foto_url: string | null
           funcao: string | null
           id: string
+          inativo_desde: string | null
           nome: string
           obra_atual_id: string | null
           obra_atual_texto: string | null
@@ -1285,6 +1286,7 @@ export type Database = {
           foto_url?: string | null
           funcao?: string | null
           id?: string
+          inativo_desde?: string | null
           nome: string
           obra_atual_id?: string | null
           obra_atual_texto?: string | null
@@ -1300,6 +1302,7 @@ export type Database = {
           foto_url?: string | null
           funcao?: string | null
           id?: string
+          inativo_desde?: string | null
           nome?: string
           obra_atual_id?: string | null
           obra_atual_texto?: string | null

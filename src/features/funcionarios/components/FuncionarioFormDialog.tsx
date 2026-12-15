@@ -112,7 +112,7 @@ export default function FuncionarioFormDialog({ open, onOpenChange, funcionario,
             </div>
           </div>
 
-          <div className="space-y-2">
+          {ativo && <div className="space-y-2">
             <Label>Obra atual</Label>
             <Select value={obraSel} onValueChange={setObraSel}>
               <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
@@ -130,12 +130,12 @@ export default function FuncionarioFormDialog({ open, onOpenChange, funcionario,
                 placeholder="Descreva a obra avulsa"
               />
             )}
-          </div>
+          </div>}
 
           <div className="flex items-center justify-between rounded-md border p-3">
             <div>
               <Label>Ativo</Label>
-              <p className="text-xs text-muted-foreground">Aparece na grade de ponto</p>
+              <p className="text-xs text-muted-foreground">Desligado = afastado (sem obra e sem diárias)</p>
             </div>
             <Switch checked={ativo} onCheckedChange={setAtivo} />
           </div>

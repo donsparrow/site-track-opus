@@ -58,6 +58,11 @@ export interface CelulaPonto {
   motivo: string | null;
 }
 
+/** Afastado na data: a partir de `inativo_desde`, ou sempre quando inativo sem data registrada. */
+export function estaAfastadoEm(func: Pick<Funcionario, 'ativo' | 'inativo_desde'>, dataISO: string): boolean {
+  return Boolean((func.inativo_desde && dataISO >= func.inativo_desde) || (!func.ativo && !func.inativo_desde));
+}
+
 /** Resolve a célula (registro explícito ou regra implícita pelos dias padrão). */
 export function resolverCelula(
   func: Funcionario,
@@ -73,6 +78,9 @@ export function resolverCelula(
       obraTexto: registro.obra_texto,
       motivo: registro.motivo,
     };
+  }
+  if (estaAfastadoEm(func, dataISO)) {
+    return { status: 'na', implicito: true, registro: null, obraId: null, obraTexto: null, motivo: null };
   }
   const diaSemana = parseISODate(dataISO).getDay();
   const padrao = (func.dias_padrao || []).includes(diaSemana);

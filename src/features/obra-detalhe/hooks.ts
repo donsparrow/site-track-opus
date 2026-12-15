@@ -81,7 +81,7 @@ export function useFuncionariosObra(obraId: string, ativo: boolean) {
     enabled: ativo && !!obraId,
     queryFn: async () => {
       const { data, error } = await supabase.from('funcionarios')
-        .select('id, nome, funcao').eq('obra_atual_id', obraId).order('nome').limit(LIMITE_ABA);
+        .select('id, nome, funcao').eq('obra_atual_id', obraId).eq('ativo', true).order('nome').limit(LIMITE_ABA);
       if (error) throw error;
       return data ?? [];
     },

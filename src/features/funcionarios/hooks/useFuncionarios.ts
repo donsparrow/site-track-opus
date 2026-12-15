@@ -57,6 +57,7 @@ export function useFuncionariosMutations() {
         obra_atual_id: values.obra_atual_id,
         obra_atual_texto: values.obra_atual_id ? null : values.obra_atual_texto.trim() || null,
         ativo: values.ativo,
+        ...(values.ativo === false ? { obra_atual_id: null, obra_atual_texto: null } : {}),
         ...(foto_url ? { foto_url } : {}),
       };
 
@@ -77,12 +78,39 @@ export function useFuncionariosMutations() {
     onError: (e) => toast.error(`Erro ao salvar: ${e instanceof Error ? e.message : 'desconhecido'}`),
   });
 
-  const alternarAtivo = useMutation({
-    mutationFn: async ({ id, ativo }: { id: string; ativo: boolean }) => {
-      const { error } = await supabase.from('funcionarios').update({ ativo }).eq('id', id);
+  const afastar = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: string }) => {
+      const { error } = await supabase
+        .from('funcionarios')
+        .update({ ativo: false, inativo_desde: data, obra_atual_id: null, obra_atual_texto: null })
+        .eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {
+      toast.success('Funcionário afastado');
+      qc.invalidateQueries({ queryKey: funcionariosPrefixes.funcionarios });
+      qc.invalidateQueries({ queryKey: funcionariosPrefixes.ponto });
+    },
+    onError: (e) => toast.error(`Erro: ${e instanceof Error ? e.message : 'desconhecido'}`),
+  });
+
+  const reativar = useMutation({
+    mutationFn: async ({ id, obra_atual_id, obra_atual_texto }: {
+      id: string; obra_atual_id: string | null; obra_atual_texto: string | null;
+    }) => {
+      const { error } = await supabase
+        .from('funcionarios')
+        .update({
+          ativo: true,
+          inativo_desde: null,
+          obra_atual_id,
+          obra_atual_texto: obra_atual_id ? null : (obra_atual_texto?.trim() || null),
+        })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success('Funcionário reativado');
       qc.invalidateQueries({ queryKey: funcionariosPrefixes.funcionarios });
       qc.invalidateQueries({ queryKey: funcionariosPrefixes.ponto });
     },
@@ -101,5 +129,5 @@ export function useFuncionariosMutations() {
     onError: (e) => toast.error(`Erro ao excluir: ${e instanceof Error ? e.message : 'desconhecido'}`),
   });
 
-  return { salvar, alternarAtivo, excluir };
+  return { salvar, afastar, reativar, excluir };
 }

@@ -43,7 +43,13 @@ export default function PontoTab({
   const [configOpen, setConfigOpen] = useState(false);
   const [ancoraDraft, setAncoraDraft] = useState(ancora ?? '');
 
-  const ativos = useMemo(() => funcionarios.filter((f) => f.ativo), [funcionarios]);
+  const primeiroDia = dias[0];
+  const ativos = useMemo(
+    () => funcionarios.filter(
+      (f) => f.ativo || (!!f.inativo_desde && !!primeiroDia && f.inativo_desde > primeiroDia),
+    ),
+    [funcionarios, primeiroDia],
+  );
   const mapa = useMemo(() => {
     const m = new Map<string, PontoRegistro>();
     registros.forEach((r) => m.set(`${r.funcionario_id}|${r.data}`, r));
@@ -129,6 +135,11 @@ export default function PontoTab({
                   <tr key={f.id} className="border-b last:border-b-0">
                     <td className="sticky left-0 bg-card z-10 px-3 py-1.5 font-medium whitespace-nowrap">
                       {f.nome}
+                      {!f.ativo && f.inativo_desde && (
+                        <span className="ml-1.5 text-[10px] font-normal text-amber-600">
+                          afastado em {f.inativo_desde.slice(8, 10)}/{f.inativo_desde.slice(5, 7)}
+                        </span>
+                      )}
                       {f.funcao && <span className="block text-[10px] text-muted-foreground">{f.funcao}</span>}
                     </td>
                     {dias.map((d) => {

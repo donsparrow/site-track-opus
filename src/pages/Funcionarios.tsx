@@ -125,7 +125,10 @@ export default function Funcionarios() {
             canDelete={podeExcluir}
             saving={funcMutations.salvar.isPending}
             onSave={(editId, values) => funcMutations.salvar.mutate({ editId, values })}
-            onToggleAtivo={(id, ativo) => funcMutations.alternarAtivo.mutate({ id, ativo })}
+            onAfastar={(id, data) => funcMutations.afastar.mutate({ id, data })}
+            onReativar={(id, obraId, obraTexto) =>
+              funcMutations.reativar.mutate({ id, obra_atual_id: obraId, obra_atual_texto: obraTexto })
+            }
             onDelete={(id) => funcMutations.excluir.mutate(id)}
           />
         </TabsContent>
@@ -172,7 +175,7 @@ export default function Funcionarios() {
                 obraId: payload.obraId,
                 obraTexto: payload.obraTexto,
                 observacao: payload.observacao,
-                atualizarObraAtual: true,
+                atualizarObraAtual: funcionarios.find((f) => f.id === funcionarioId)?.ativo === true,
               })
             }
             onLimpar={(id) => limparPonto.mutate(id)}

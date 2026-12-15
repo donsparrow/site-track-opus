@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { formatarDataBR } from '@/lib/dataLocal';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -7,6 +10,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { DIAS_SEMANA, type Funcionario, type FuncionarioFormValues, type ObraOption } from '../types';
 import FuncionarioFormDialog from './FuncionarioFormDialog';
+import AfastamentoDialog from './AfastamentoDialog';
+
+type Situacao = 'ativos' | 'afastados' | 'todos';
+const VAZIO: Record<Situacao, string> = {
+  ativos: 'Nenhum funcionário ativo.',
+  afastados: 'Nenhum funcionário afastado.',
+  todos: 'Nenhum funcionário cadastrado.',
+};
 
 interface Props {
   funcionarios: Funcionario[];
@@ -17,24 +28,44 @@ interface Props {
   canDelete?: boolean;
   saving: boolean;
   onSave: (editId: string | null, values: FuncionarioFormValues) => void;
-  onToggleAtivo: (id: string, ativo: boolean) => void;
+  onAfastar: (id: string, data: string) => void;
+  onReativar: (id: string, obraId: string | null, obraTexto: string | null) => void;
   onDelete: (id: string) => void;
 }
 
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export default function CadastroTab({
-  funcionarios, obras, isLoading, canEdit, canCreate = canEdit, canDelete = canEdit, saving, onSave, onToggleAtivo, onDelete,
+  funcionarios, obras, isLoading, canEdit, canCreate = canEdit, canDelete = canEdit, saving, onSave, onAfastar, onReativar, onDelete,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<Funcionario | null>(null);
+  const [afastamento, setAfastamento] = useState<{ modo: 'afastar' | 'reativar'; funcionario: Funcionario } | null>(null);
+  const [params, setParams] = useSearchParams();
+  const bruto = params.get('situacao');
+  const situacao: Situacao = bruto === 'afastados' || bruto === 'todos' ? bruto : 'ativos';
+  const mudarSituacao = (v: string) => {
+    if (!v) return;
+    setParams((prev) => {
+      const p = new URLSearchParams(prev);
+      if (v === 'ativos') p.delete('situacao'); else p.set('situacao', v);
+      return p;
+    }, { replace: true });
+  };
+  const visiveis = funcionarios.filter((f) =>
+    situacao === 'todos' ? true : situacao === 'ativos' ? f.ativo : !f.ativo);
 
   const nomeObra = (f: Funcionario) =>
-    f.obra_atual_id ? obras.find((o) => o.id === f.obra_atual_id)?.nome ?? '—' : f.obra_atual_texto || '—';
+    !f.ativo ? '—' : f.obra_atual_id ? obras.find((o) => o.id === f.obra_atual_id)?.nome ?? '—' : f.obra_atual_texto || '—';
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ToggleGroup type="single" size="sm" variant="outline" value={situacao} onValueChange={mudarSituacao} aria-label="Situação">
+          <ToggleGroupItem value="ativos">Ativos</ToggleGroupItem>
+          <ToggleGroupItem value="afastados">Afastados</ToggleGroupItem>
+          <ToggleGroupItem value="todos">Todos</ToggleGroupItem>
+        </ToggleGroup>
         {canCreate && (
           <Button onClick={() => { setEdit(null); setOpen(true); }}>
             <Plus className="h-4 w-4 mr-2" /> Novo funcionário
@@ -48,8 +79,8 @@ export default function CadastroTab({
             <div className="p-4 space-y-2">
               {[1, 2, 3].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
             </div>
-          ) : funcionarios.length === 0 ? (
-            <p className="p-8 text-center text-muted-foreground">Nenhum funcionário cadastrado.</p>
+          ) : visiveis.length === 0 ? (
+            <p className="p-8 text-center text-muted-foreground">{VAZIO[situacao]}</p>
           ) : (
             <Table>
               <TableHeader>
@@ -64,7 +95,7 @@ export default function CadastroTab({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {funcionarios.map((f) => (
+                {visiveis.map((f) => (
                   <TableRow key={f.id}>
                     <TableCell className="font-medium">{f.nome}</TableCell>
                     <TableCell>{f.funcao || '—'}</TableCell>
@@ -74,13 +105,15 @@ export default function CadastroTab({
                     </TableCell>
                     <TableCell>{nomeObra(f)}</TableCell>
                     <TableCell>
-                      <Badge variant={f.ativo ? 'default' : 'secondary'}>{f.ativo ? 'Ativo' : 'Inativo'}</Badge>
+                      <Badge variant={f.ativo ? 'default' : 'secondary'} className="whitespace-nowrap">
+                        {f.ativo ? 'Ativo' : f.inativo_desde ? `Afastado desde ${formatarDataBR(f.inativo_desde)}` : 'Afastado'}
+                      </Badge>
                     </TableCell>
                     <TableCell className="text-right whitespace-nowrap">
                       {(canEdit || canDelete) && (
                         <>
-                          {canEdit && <><Button variant="ghost" size="sm" onClick={() => onToggleAtivo(f.id, !f.ativo)}>
-                            {f.ativo ? 'Desativar' : 'Ativar'}
+                          {canEdit && <><Button variant="ghost" size="sm" onClick={() => setAfastamento({ modo: f.ativo ? 'afastar' : 'reativar', funcionario: f })}>
+                            {f.ativo ? 'Afastar' : 'Reativar'}
                           </Button>
                           <Button variant="ghost" size="icon" onClick={() => { setEdit(f); setOpen(true); }}>
                             <Pencil className="h-4 w-4" />
@@ -106,6 +139,18 @@ export default function CadastroTab({
         obras={obras}
         saving={saving}
         onSave={(values) => { onSave(edit?.id ?? null, values); setOpen(false); }}
+      />
+
+      <AfastamentoDialog
+        modo={afastamento?.modo ?? 'afastar'}
+        funcionario={afastamento?.funcionario ?? null}
+        obras={obras}
+        onClose={() => setAfastamento(null)}
+        onAfastar={(data) => { if (afastamento) onAfastar(afastamento.funcionario.id, data); setAfastamento(null); }}
+        onReativar={(obraId, obraTexto) => {
+          if (afastamento) onReativar(afastamento.funcionario.id, obraId, obraTexto);
+          setAfastamento(null);
+        }}
       />
     </div>
   );

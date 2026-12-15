@@ -10,6 +10,7 @@ export interface Funcionario {
   obra_atual_id: string | null;
   obra_atual_texto: string | null;
   ativo: boolean;
+  inativo_desde: string | null;
   created_at: string;
   updated_at: string;
 }
