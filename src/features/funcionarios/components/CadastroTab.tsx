@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, UserMinus, UserCheck } from 'lucide-react';
 import { DIAS_SEMANA, type Funcionario, type FuncionarioFormValues, type ObraOption } from '../types';
 import FuncionarioFormDialog from './FuncionarioFormDialog';
 import AfastamentoDialog from './AfastamentoDialog';
@@ -112,7 +112,15 @@ export default function CadastroTab({
                     <TableCell className="text-right whitespace-nowrap">
                       {(canEdit || canDelete) && (
                         <>
-                          {canEdit && <><Button variant="ghost" size="sm" onClick={() => setAfastamento({ modo: f.ativo ? 'afastar' : 'reativar', funcionario: f })}>
+                          {canEdit && <><Button
+                            variant="outline"
+                            size="sm"
+                            className={`h-8 gap-1.5 mr-1 ${f.ativo
+                              ? 'border-amber-300 text-amber-700 hover:bg-amber-50 hover:text-amber-800'
+                              : 'border-emerald-300 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800'}`}
+                            onClick={() => setAfastamento({ modo: f.ativo ? 'afastar' : 'reativar', funcionario: f })}
+                          >
+                            {f.ativo ? <UserMinus className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
                             {f.ativo ? 'Afastar' : 'Reativar'}
                           </Button>
                           <Button variant="ghost" size="icon" onClick={() => { setEdit(f); setOpen(true); }}>
