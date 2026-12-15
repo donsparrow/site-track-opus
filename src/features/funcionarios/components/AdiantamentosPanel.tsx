@@ -36,6 +36,9 @@ interface Props {
 export default function AdiantamentosPanel({ adiantamentos, funcionarios, isLoading, canEdit, onDelete }: Props) {
   const nome = (id: string) => funcionarios.find((f) => f.id === id)?.nome ?? '—';
   const [pendente, setPendente] = useState<{ id: string; mensagem: string } | null>(null);
+  const totalAdiantado = adiantamentos.reduce((total, a) => total + a.valor, 0);
+  const totalDescontado = adiantamentos.reduce((total, a) => total + a.totalDescontado, 0);
+  const saldoDevedor = adiantamentos.reduce((total, a) => total + Math.max(a.saldo, 0), 0);
 
   return (
     <Card>
@@ -61,7 +64,7 @@ export default function AdiantamentosPanel({ adiantamentos, funcionarios, isLoad
                 <AccordionItem key={a.id} value={a.id}>
                   <AccordionTrigger className="hover:no-underline">
                     <div className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1 pr-3 text-left text-sm">
-                      <span className="font-medium min-w-[140px]">{nome(a.funcionario_id)}</span>
+                      <span className={`font-medium min-w-[140px] ${funcionarios.find((f) => f.id === a.funcionario_id)?.ativo === false ? 'text-amber-700' : ''}`}>{nome(a.funcionario_id)}</span>
                       <span className="text-muted-foreground">{dt(a.data)}</span>
                       <span className="capitalize text-muted-foreground">{a.tipo}</span>
                       <span>Original: <strong>{brl(a.valor)}</strong></span>
@@ -144,6 +147,13 @@ export default function AdiantamentosPanel({ adiantamentos, funcionarios, isLoad
                 </AccordionItem>
               ))}
             </Accordion>
+            {!isLoading && adiantamentos.length > 0 && (
+              <div className="border-t pt-3 mt-2 flex flex-wrap justify-end gap-x-6 gap-y-1 text-sm">
+                <span>Total adiantado: <strong>{brl(totalAdiantado)}</strong></span>
+                <span className="text-muted-foreground">Total descontado: <strong>{brl(totalDescontado)}</strong></span>
+                <span className="text-base font-semibold">Saldo devedor: <strong>{brl(saldoDevedor)}</strong></span>
+              </div>
+            )}
           </TooltipProvider>
         )}
       </CardContent>
