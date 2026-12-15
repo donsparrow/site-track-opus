@@ -36,6 +36,7 @@ interface RelatorioPDFData {
     trabalhados: number;
     saldo: number;
     dataInicioReal: string;
+    inicioContratual?: string; motivoInicioPrazo?: string;
     percentualTempo: number;
     percentualExecutado: number; diasAditivos?: number; contratualBase?: number;
     decorridos?: number; percentualContrato?: number; percentualAditivos?: number;
@@ -736,6 +737,23 @@ export async function gerarRelatorioPDF(data: RelatorioPDFData) {
     doc.setFont('helvetica', 'normal');
   });
   y += 22;
+
+  // Nota de início do prazo (só quando difere do início contratual; snapshots antigos não têm o campo)
+  if (data.prazos.inicioContratual) {
+    doc.setFontSize(7.5);
+    doc.setFont('helvetica', 'normal');
+    const notaLinhas: string[] = [
+      ...doc.splitTextToSize(`Início contratual: ${fmtDate(data.prazos.inicioContratual)} • Início efetivo da contagem do prazo: ${fmtDate(data.prazos.dataInicioReal)}`, contentW - 2),
+      ...(data.prazos.motivoInicioPrazo ? doc.splitTextToSize(`Motivo: ${data.prazos.motivoInicioPrazo}`, contentW - 2) : []),
+    ];
+    y -= 3;
+    checkPage(3.5 * notaLinhas.length + 3);
+    doc.setFontSize(7.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(100);
+    doc.text(notaLinhas, MARGIN + 1, y + 2.5, { lineHeightFactor: 1.25 });
+    y += 3.5 * notaLinhas.length + 3;
+  }
 
   // Second row (5 columns: os dois campos de paralisação lado a lado)
   const prazoItems2 = [

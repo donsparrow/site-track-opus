@@ -23,6 +23,10 @@ export interface PrazosRelatorio {
   trabalhados: number;
   saldo: number;
   dataInicioReal: string;
+  /** Início contratual da obra; só existe quando difere do início da contagem do prazo (ausente em snapshots antigos). */
+  inicioContratual?: string;
+  /** Justificativa da diferença de início (ausente em snapshots antigos). */
+  motivoInicioPrazo?: string;
   percentualTempo: number;
   percentualExecutado: number;
   /** Soma dos dias de aditivos (ausente em snapshots antigos). */
@@ -118,7 +122,7 @@ export async function carregarDadosRelatorio(
   const snap = await buscarSnapshotCongelado(opts.relatorioId);
   if (!snap) return vivo;
   // Assinado sem a marca prazos_congelados nunca recebe os campos da regra nova.
-  const CAMPOS_NOVOS = ["decorridos", "percentualContrato", "percentualAditivos", "progressoPorAditivo"];
+  const CAMPOS_NOVOS = ["decorridos", "percentualContrato", "percentualAditivos", "progressoPorAditivo", "inicioContratual", "motivoInicioPrazo"];
   const semCamposNovos = (p: any) => {
     const c = { ...p };
     for (const k of CAMPOS_NOVOS) delete c[k];
@@ -214,7 +218,7 @@ async function carregarDadosAoVivo(
   // Prazo contratual da obra + aditivos
   const { data: obra } = await supabase
     .from('obras')
-    .select('prazo_contratual_dias, data_inicio, data_fim_prevista, data_inicio_prazo')
+    .select('prazo_contratual_dias, data_inicio, data_fim_prevista, data_inicio_prazo, data_inicio_prazo_motivo')
     .eq('id', obraId)
     .maybeSingle();
 
@@ -223,6 +227,11 @@ async function carregarDadosAoVivo(
   const dataInicioReal: string = marcoPrazo
     ? (marcoPrazo > hojeLocal() ? '' : marcoPrazo)
     : (primeiroDiario?.data || '');
+
+  // Nota de transparência: só quando a contagem começou em data diferente do início contratual.
+  const inicioContratualObra = (obra?.data_inicio as string | null) || null;
+  const notaInicioAplica = !!dataInicioReal && dataInicioReal === marcoPrazo && !!inicioContratualObra && inicioContratualObra !== marcoPrazo;
+  const motivoInicioPrazo = notaInicioAplica ? ((obra?.data_inicio_prazo_motivo as string | null) || '').trim() : '';
 
   const prazoBase = prazoContratualBase(obra || {});
 
@@ -319,6 +328,8 @@ async function carregarDadosAoVivo(
       trabalhados: diasTrabalhados,
       saldo: saldoPrazo,
       dataInicioReal,
+      ...(notaInicioAplica ? { inicioContratual: inicioContratualObra as string } : {}),
+      ...(motivoInicioPrazo ? { motivoInicioPrazo } : {}),
       percentualTempo,
       percentualExecutado,
       diasAditivos,

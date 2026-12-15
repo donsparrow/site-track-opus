@@ -1,7 +1,8 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { MapPin } from 'lucide-react';
+import { Info, MapPin } from 'lucide-react';
+import { formatarDataBR } from '@/lib/dataLocal';
 import { useCabecalhoObra } from '../hooks/useCabecalhoObra';
 import { fmtDataCurta } from '../utils';
 import type { ObraPainel } from '../hooks/useObrasPainel';
@@ -13,7 +14,7 @@ const statusLabels: Record<string, string> = {
 };
 
 export default function CabecalhoObraCard({ obra }: { obra: ObraPainel }) {
-  const { indicadores: ind, previsaoTermino, isLoading, isError } = useCabecalhoObra(obra.id);
+  const { indicadores: ind, previsaoTermino, notaInicioPrazo, isLoading, isError } = useCabecalhoObra(obra.id);
   const concluida = obra.status === 'concluida';
 
   return (
@@ -67,6 +68,15 @@ export default function CabecalhoObraCard({ obra }: { obra: ObraPainel }) {
                 <p className={`font-semibold ${ind.statusObra.color}`}>{ind.statusObra.label}</p>
               </div>
             </div>
+            {notaInicioPrazo && (
+              <div className="flex items-start gap-2 rounded-md border p-3 text-xs text-muted-foreground">
+                <Info className="h-4 w-4 shrink-0 mt-0.5" />
+                <div className="min-w-0 space-y-1">
+                  <p>Início contratual: {formatarDataBR(notaInicioPrazo.contratual)} • Início efetivo da contagem do prazo: {formatarDataBR(notaInicioPrazo.efetivo)}</p>
+                  {notaInicioPrazo.motivo && <p className="break-words whitespace-pre-line">Motivo: {notaInicioPrazo.motivo}</p>}
+                </div>
+              </div>
+            )}
           </>
         )}
       </CardContent>

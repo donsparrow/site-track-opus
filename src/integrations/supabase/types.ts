@@ -1677,6 +1677,7 @@ export type Database = {
           data_fim_prevista: string | null
           data_inicio: string | null
           data_inicio_prazo: string | null
+          data_inicio_prazo_motivo: string | null
           empresa_id: string | null
           endereco: string | null
           exibir_pagamentos_cliente: boolean
@@ -1698,6 +1699,7 @@ export type Database = {
           data_fim_prevista?: string | null
           data_inicio?: string | null
           data_inicio_prazo?: string | null
+          data_inicio_prazo_motivo?: string | null
           empresa_id?: string | null
           endereco?: string | null
           exibir_pagamentos_cliente?: boolean
@@ -1718,6 +1720,7 @@ export type Database = {
           data_fim_prevista?: string | null
           data_inicio?: string | null
           data_inicio_prazo?: string | null
+          data_inicio_prazo_motivo?: string | null
           empresa_id?: string | null
           endereco?: string | null
           exibir_pagamentos_cliente?: boolean

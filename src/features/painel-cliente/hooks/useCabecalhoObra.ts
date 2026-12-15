@@ -33,5 +33,5 @@ export function useCabecalhoObra(obraId: string) {
 
   const isLoading = cron.isLoading || adit.isLoading || prazo.isLoading || (!!cron.cronograma && ativ.isLoading);
   const isError = cron.isError || adit.isError || prazo.isError || ativ.isError;
-  return { indicadores, previsaoTermino, isLoading, isError };
+  return { indicadores, previsaoTermino, notaInicioPrazo: prazo.notaInicioPrazo, isLoading, isError };
 }

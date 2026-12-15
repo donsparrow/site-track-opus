@@ -90,6 +90,12 @@ export default function IndicadoresPrazo({ prazos }: { prazos: PrazosRelatorio }
         </p>
       )}
       {grid(linha2)}
+      {prazos.inicioContratual && (
+        <div className="-mt-4 mb-6 space-y-1 text-xs text-muted-foreground">
+          <p>Início contratual: {fmt(prazos.inicioContratual)} • Início efetivo da contagem do prazo: {fmt(prazos.dataInicioReal)}</p>
+          {prazos.motivoInicioPrazo && <p className="break-words whitespace-pre-line">Motivo: {prazos.motivoInicioPrazo}</p>}
+        </div>
+      )}
     </>
   );
 }

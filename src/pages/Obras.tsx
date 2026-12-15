@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -232,6 +233,7 @@ export default function Obras() {
       data_fim_prevista: editObra.data_fim_prevista || null,
       prazo_contratual_dias: editObra.prazo_contratual_dias || 0,
       data_inicio_prazo: editObra.data_inicio_prazo || null,
+      data_inicio_prazo_motivo: editObra.data_inicio_prazo ? ((editObra.data_inicio_prazo_motivo || '').trim() || null) : null,
       status: editObra.status,
       ...(canManage ? { exibir_pagamentos_cliente: !!editObra.exibir_pagamentos_cliente } : {}),
     }).eq('id', editObra.id);
@@ -463,6 +465,19 @@ export default function Obras() {
                 />
                 <p className="text-xs text-muted-foreground mt-1">Use quando houver serviços preliminares antes do início efetivo. Em branco, o prazo conta a partir do primeiro diário.</p>
               </div>
+              {editObra.data_inicio_prazo && (
+                <div>
+                  <Label htmlFor="editar-obra-inicio-prazo-motivo">Motivo da diferença de início (visível ao cliente)</Label>
+                  <Textarea
+                    id="editar-obra-inicio-prazo-motivo"
+                    rows={3}
+                    maxLength={300}
+                    value={editObra.data_inicio_prazo_motivo || ''}
+                    onChange={e => setEditObra({ ...editObra, data_inicio_prazo_motivo: e.target.value })}
+                    placeholder="Ex.: Serviços preliminares executados por empresa contratada diretamente pelo condomínio, sob fiscalização da J&A."
+                  />
+                </div>
+              )}
               {canManage && (
                 <div className="flex items-start justify-between gap-4 rounded-md border p-3">
                   <div>
