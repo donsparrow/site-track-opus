@@ -43,6 +43,8 @@ export default function TabelaReceitas({
   const destaqueFeito = useRef<string | null>(null);
   const parcelaCarregada = !!destaqueParcelaId && parcelas.some((p) => p.id === destaqueParcelaId);
 
+  const timerDestaque = useRef<number | null>(null);
+
   useEffect(() => {
     if (!destaqueParcelaId || !parcelaCarregada || destaqueFeito.current === destaqueParcelaId) return;
     destaqueFeito.current = destaqueParcelaId;
@@ -51,9 +53,18 @@ export default function TabelaReceitas({
     const linha = linhas.find((el) => el.offsetParent !== null) ?? linhas[0];
     linha?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setParcelaEmDestaque(destaqueParcelaId);
-    const t = window.setTimeout(() => setParcelaEmDestaque(null), 3000);
-    return () => window.clearTimeout(t);
+    // O timer não é cancelado no cleanup deste efeito: se o efeito rodar de novo, ele sai cedo
+    // (destaqueFeito) e o destaque ficaria preso. Só é cancelado ao desmontar.
+    if (timerDestaque.current !== null) window.clearTimeout(timerDestaque.current);
+    timerDestaque.current = window.setTimeout(() => {
+      timerDestaque.current = null;
+      setParcelaEmDestaque(null);
+    }, 3000);
   }, [destaqueParcelaId, parcelaCarregada]);
+
+  useEffect(() => () => {
+    if (timerDestaque.current !== null) window.clearTimeout(timerDestaque.current);
+  }, []);
 
   const classeDestaque = (id: string) =>
     parcelaEmDestaque === id ? 'ring-2 ring-inset ring-primary bg-primary/10' : '';

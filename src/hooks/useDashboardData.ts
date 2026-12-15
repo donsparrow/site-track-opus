@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useObrasFiltered } from '@/hooks/useObrasFiltered';
 import { queryKeys } from '@/lib/queryKeys';
+import { hojeLocal } from '@/lib/dataLocal';
 
 export interface ObraResumo {
   id: string;
@@ -161,7 +162,7 @@ export function useDashboardData(): DashboardData {
         allParcelas = data || [];
       }
 
-      const today = new Date().toISOString().split('T')[0];
+      const today = hojeLocal();
       const late = allParcelas.filter(p => !p.data_recebimento && p.data_vencimento < today).length;
 
       const obrasResumo: ObraResumo[] = filtered.map((o: any) => {

@@ -242,7 +242,7 @@ export function ObrasConcluidasWidget() {
 
 export function ObrasAtrasadasWidget() {
   const { obras, loading } = useDashboardData();
-  const today = new Date().toISOString().split('T')[0];
+  const today = hojeLocal();
   const count = obras.filter(o => o.data_fim_prevista && o.data_fim_prevista < today && o.status !== 'concluida').length;
   return (
     <KpiCard
@@ -296,7 +296,7 @@ export function ContasReceberWidget() {
 
 export function ContasPagarWidget() {
   const { despesas, loading } = useDashboardData();
-  const today = new Date().toISOString().split('T')[0];
+  const today = hojeLocal();
   const aVencer = despesas.filter(d => d.data_vencimento && d.data_vencimento >= today);
   const total = aVencer.reduce((s, d) => s + d.valor, 0);
   return (

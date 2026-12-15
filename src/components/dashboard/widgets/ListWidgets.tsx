@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useNavigate } from 'react-router-dom';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import type { WidgetConfig } from '@/types/dashboard';
+import { hojeLocal } from '@/lib/dataLocal';
 
 interface Props { config?: WidgetConfig }
 
@@ -114,7 +115,7 @@ export function AtividadesPendentesWidget({ config }: Props) {
 
 export function AtividadesAtrasoWidget({ config }: Props) {
   const { atividades, loading } = useDashboardData();
-  const today = new Date().toISOString().split('T')[0];
+  const today = hojeLocal();
   const atrasadas = atividades.filter(a => a.data_fim && a.data_fim < today && a.status !== 'concluido' && (a.percentual || 0) < 100);
   const filtered = config?.obraId ? atrasadas.filter(a => a.obra_id === config.obraId) : atrasadas;
   return (
