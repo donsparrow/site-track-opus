@@ -162,6 +162,13 @@
       "when": 1797339537584,
       "tag": "0022_obras_data_inicio_prazo_motivo",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797340912073,
+      "tag": "0023_alertas_dispensados",
+      "breakpoints": true
     }
   ]
 }

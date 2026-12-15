@@ -1,7 +1,11 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, MoreHorizontal } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useAlertasDispensados } from '@/hooks/useAlertasDispensados';
 import { useNavigate } from 'react-router-dom';
 import { useDashboardData, rotaParcelaFinanceiro } from '@/hooks/useDashboardData';
 import SensitiveValue from '@/components/dashboard/SensitiveValue';
@@ -45,8 +49,11 @@ const ddmm = (s: string) => `${s.slice(8, 10)}/${s.slice(5, 7)}`;
 export default function RequerAtencaoWidget() {
   const { obras, atividades, parcelas, diarios, ferramentas, loading } = useDashboardData();
   const navigate = useNavigate();
+  const { estaOculto, registro, adiar, dispensar, reativar, isLoading: ocultosLoading } = useAlertasDispensados();
+  const [todosAberto, setTodosAberto] = useState(false);
+  const [ocultosAberto, setOcultosAberto] = useState(false);
 
-  if (loading) {
+  if (loading || ocultosLoading) {
     return (
       <Card className="h-full shadow-sm">
         <CardContent className="p-4 space-y-3">
@@ -68,7 +75,7 @@ export default function RequerAtencaoWidget() {
     .forEach(a => {
       const obra = obras.find(o => o.id === a.obra_id);
       alertas.push({
-        id: `atv-${a.id}`,
+        id: `atv-${a.id}-${a.data_fim}`,
         severidade: 'alta',
         urgencia: diasAtraso(a.data_fim!, hoje),
         texto: `${a.nome} — ${diasAtraso(a.data_fim!, hoje)} dias em atraso`,
@@ -82,7 +89,7 @@ export default function RequerAtencaoWidget() {
     .filter(p => !p.data_recebimento && p.data_vencimento < hoje)
     .forEach(p => {
       alertas.push({
-        id: `parc-${p.id}`,
+        id: `parc-${p.id}-${p.data_vencimento}`,
         severidade: 'alta',
         urgencia: diasAtraso(p.data_vencimento, hoje),
         texto: p.numero_parcela && p.total_parcelas
@@ -102,7 +109,7 @@ export default function RequerAtencaoWidget() {
       const tem = diarios.some(d => d.obra_id === o.id && d.data === ultimoUtilIso);
       if (!tem) {
         alertas.push({
-          id: `diario-${o.id}`,
+          id: `diario-${o.id}-${ultimoUtilIso}`,
           severidade: 'media',
           urgencia: 0,
           texto: `Diário não registrado (${ddmm(ultimoUtilIso)})`,
@@ -131,45 +138,137 @@ export default function RequerAtencaoWidget() {
     return b.urgencia - a.urgencia;
   });
 
-  const visiveis = alertas.slice(0, 6);
-  const restantes = alertas.length - visiveis.length;
+  const ativos = alertas.filter(a => !estaOculto(a.id));
+  const ocultos = alertas.filter(a => estaOculto(a.id));
+  const visiveis = ativos.slice(0, 6);
+  const restantes = ativos.length - visiveis.length;
+
+  const renderLinha = (a: Alerta, aoNavegar?: () => void) => (
+    <div key={a.id} className="group flex items-center gap-1 rounded hover:bg-muted/50 transition-colors">
+      <button
+        type="button"
+        onClick={() => { aoNavegar?.(); navigate(a.rota); }}
+        className="min-w-0 flex-1 flex items-center gap-2 py-2 pl-1 text-left cursor-pointer"
+      >
+        <span className={`h-2 w-2 rounded-full shrink-0 ${a.severidade === 'alta' ? 'bg-destructive' : 'bg-warning'}`} />
+        <span className="text-sm truncate flex-1">{a.texto}</span>
+        <span className="text-xs text-muted-foreground shrink-0 truncate max-w-[40%]">{a.meta}</span>
+      </button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Opções do alerta"
+            onClick={(e) => e.stopPropagation()}
+            className="h-7 w-7 shrink-0 text-muted-foreground md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 data-[state=open]:opacity-100"
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+          <DropdownMenuItem onSelect={() => adiar(a.id, 1)}>Adiar até amanhã</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => adiar(a.id, 7)}>Adiar 7 dias</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => dispensar(a.id)}>Dispensar</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
 
   return (
     <Card className="h-full shadow-sm">
       <CardContent className="p-4 space-y-1">
         <div className="flex items-center justify-between gap-2 pb-1">
           <p className="text-xs text-muted-foreground">Requer Atenção</p>
-          {alertas.length > 0 && (
+          {ativos.length > 0 && (
             <span className="text-[11px] font-semibold rounded-full px-2 py-0.5 bg-destructive/10 text-destructive">
-              {alertas.length} alerta{alertas.length === 1 ? '' : 's'}
+              {ativos.length} alerta{ativos.length === 1 ? '' : 's'}
             </span>
           )}
         </div>
 
-        {alertas.length === 0 ? (
+        {ativos.length === 0 ? (
           <div className="flex items-center gap-2 text-success text-sm">
             <CheckCircle2 className="h-4 w-4" />
             Nenhuma pendência — tudo em dia
           </div>
         ) : (
           <div className="divide-y divide-border">
-            {visiveis.map(a => (
-              <button
-                key={a.id}
-                onClick={() => navigate(a.rota)}
-                className="w-full flex items-center gap-2 py-2 px-1 text-left cursor-pointer hover:bg-muted/50 rounded transition-colors"
-              >
-                <span className={`h-2 w-2 rounded-full shrink-0 ${a.severidade === 'alta' ? 'bg-destructive' : 'bg-warning'}`} />
-                <span className="text-sm truncate flex-1">{a.texto}</span>
-                <span className="text-xs text-muted-foreground shrink-0 truncate max-w-[40%]">{a.meta}</span>
-              </button>
-            ))}
+            {visiveis.map(a => renderLinha(a))}
             {restantes > 0 && (
-              <p className="py-2 px-1 text-xs text-muted-foreground">+{restantes} outras</p>
+              <button
+                type="button"
+                onClick={() => setTodosAberto(true)}
+                className="block py-2 px-1 text-xs text-muted-foreground underline-offset-2 hover:underline hover:text-foreground"
+              >
+                +{restantes} outras
+              </button>
             )}
           </div>
         )}
+
+        {ocultos.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setOcultosAberto(true)}
+            className="block pt-2 px-1 text-[11px] text-muted-foreground underline-offset-2 hover:underline hover:text-foreground"
+          >
+            Ocultos ({ocultos.length})
+          </button>
+        )}
       </CardContent>
+
+      {/* Não modal: o aviso com "Desfazer" precisa continuar clicável com a lista aberta. */}
+      <Dialog open={todosAberto} onOpenChange={setTodosAberto} modal={false}>
+        <DialogContent
+          className="max-w-xl"
+          onInteractOutside={(e) => {
+            if ((e.target as HTMLElement | null)?.closest?.('[data-sonner-toaster]')) e.preventDefault();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>Requer Atenção — {ativos.length} alerta{ativos.length === 1 ? '' : 's'}</DialogTitle>
+          </DialogHeader>
+          {ativos.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhuma pendência — tudo em dia</p>
+          ) : (
+            <div className="max-h-[60vh] overflow-y-auto divide-y divide-border">
+              {ativos.map(a => renderLinha(a, () => setTodosAberto(false)))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={ocultosAberto} onOpenChange={setOcultosAberto}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Alertas ocultos</DialogTitle>
+          </DialogHeader>
+          {ocultos.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhum alerta oculto.</p>
+          ) : (
+            <div className="max-h-[60vh] overflow-y-auto divide-y divide-border">
+              {ocultos.map(a => {
+                const ate = registro(a.id)?.adiado_ate;
+                return (
+                  <div key={a.id} className="flex items-center gap-3 py-2.5 px-1">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm truncate">{a.texto}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {a.meta ? `${a.meta} · ` : ''}{ate ? `adiado até ${ddmm(ate)}` : 'dispensado'}
+                      </p>
+                    </div>
+                    <Button type="button" variant="outline" size="sm" className="h-8 shrink-0" onClick={() => reativar(a.id)}>
+                      Reativar
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

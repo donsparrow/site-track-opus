@@ -14,6 +14,31 @@ export type Database = {
   }
   public: {
     Tables: {
+      alertas_dispensados: {
+        Row: {
+          adiado_ate: string | null
+          alerta_chave: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          adiado_ate?: string | null
+          alerta_chave: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          adiado_ate?: string | null
+          alerta_chave?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       assinaturas: {
         Row: {
           assinado_em: string | null
