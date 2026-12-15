@@ -23,6 +23,7 @@ import { gerarDashboardPDF } from '@/lib/pdfDashboard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import ClienteCard from '@/features/obra-detalhe/ClienteCard';
 import ExecutadoPagoCard from '@/features/fisico-financeiro/components/ExecutadoPagoCard';
+import { useCronogramaObra } from '@/features/obra-detalhe/hooks';
 import { AndamentoPrazoCard, CronogramaAba, DiarioAba, RelatoriosAba, LaudosAba, EquipeAba } from '@/features/obra-detalhe/Abas';
 
 interface Parcela {
@@ -57,7 +58,6 @@ interface ObraDetalheData {
   parcelas: Parcela[];
   despesas: Despesa[];
   financeiro: { contrato: number; recebido: number; aReceber: number; gasto: number; saldo: number };
-  saldoPrazo: number | null;
   docStats: DocStats;
 }
 
@@ -87,9 +87,8 @@ function ObraDetailInterna() {
     staleTime: 0,
     queryFn: async (): Promise<ObraDetalheData> => {
       // Tudo que não depende de outro resultado roda em paralelo
-      const [obraRes, relRes, recRes, despRes, pastasRes] = await Promise.all([
+      const [obraRes, recRes, despRes, pastasRes] = await Promise.all([
         supabase.from('obras').select('*, clientes(nome, cpf_cnpj, telefone, email, endereco, administradora)').eq('id', id!).single(),
-        supabase.from('relatorios').select('saldo_prazo').eq('obra_id', id!).order('created_at', { ascending: false }).limit(1).single(),
         supabase.from('receitas').select('id, valor_total').eq('obra_id', id!),
         supabase.from('despesas').select('*').eq('obra_id', id!).order('data', { ascending: false }),
         supabase.from('documentos_pastas').select('id').eq('obra_id', id!),
@@ -99,7 +98,7 @@ function ObraDetailInterna() {
 
       // Verificação de acesso antes de qualquer exibição de dados
       if (obraData && !isObraAllowed(obraData.id)) {
-        return { obra: null, parcelas: [], despesas: [], financeiro: EMPTY_FINANCEIRO, saldoPrazo: null, docStats: EMPTY_DOC_STATS };
+        return { obra: null, parcelas: [], despesas: [], financeiro: EMPTY_FINANCEIRO, docStats: EMPTY_DOC_STATS };
       }
 
       const receitas = recRes.data || [];
@@ -145,7 +144,6 @@ function ObraDetailInterna() {
           gasto: totalGasto,
           saldo: totalRecebido - totalGasto,
         },
-        saldoPrazo: relRes.data?.saldo_prazo ?? null,
         docStats: {
           totalPastas: pastaIds.length,
           totalArquivos: files.length,
@@ -161,7 +159,11 @@ function ObraDetailInterna() {
   const parcelas = data?.parcelas ?? [];
   const despesas = data?.despesas ?? [];
   const financeiro = data?.financeiro ?? EMPTY_FINANCEIRO;
-  const saldoPrazo = data?.saldoPrazo ?? null;
+  // Saldo de prazo ao vivo, pela mesma regra do Cronograma (prazo efetivo − dias consumidos)
+  const { indicadores: indPrazo, isLoading: prazoLoading } = useCronogramaObra(id ?? '', !!obra);
+  const saldoPrazo: number | null = prazoLoading || indPrazo.prazoEfetivo === 0
+    ? null
+    : indPrazo.prazoEfetivo - indPrazo.diasConsumidos;
   const docStats = data?.docStats ?? EMPTY_DOC_STATS;
   const loading = obrasFilterLoading || permissionsLoading || isLoading;
   // Mantém a aba ativa visível na barra com rolagem horizontal (celular)
