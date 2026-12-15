@@ -34,7 +34,20 @@ export interface ParcelaItem {
   status: string;
   data_vencimento: string;
   data_recebimento: string | null;
+  receita_id?: string;
+  obra_id?: string | null;
   obra_nome?: string | null;
+  numero_parcela?: number;
+  total_parcelas?: number;
+}
+
+/** Endereço do Financeiro já aberto na parcela (aba Receitas, obra filtrada, receita expandida). */
+export function rotaParcelaFinanceiro(p: ParcelaItem): string {
+  const params = new URLSearchParams({ aba: 'receitas' });
+  if (p.obra_id) params.set('obra', p.obra_id);
+  if (p.receita_id) params.set('receita', p.receita_id);
+  params.set('parcela', p.id);
+  return `/financeiro?${params.toString()}`;
 }
 
 export interface DespesaItem {
@@ -129,7 +142,7 @@ export function useDashboardData(): DashboardData {
       if (obraIds.length === 0) return EMPTY_DATA;
 
       const [recRes, despRes, ferRes, diaRes, atvRes] = await Promise.all([
-        supabase.from('receitas').select('id, valor_total, obra_id').in('obra_id', obraIds),
+        supabase.from('receitas').select('id, valor_total, obra_id, numero_parcelas').in('obra_id', obraIds),
         supabase.from('despesas').select('id, valor, obra_id, tipo, data, data_vencimento').in('obra_id', obraIds),
         supabase.from('ferramentas').select('id, nome, numero_cadastro, status, tipo, obra_id'),
         supabase.from('diario_obra').select('id, data, obra_id').in('obra_id', obraIds).order('data', { ascending: false }).limit(20),
@@ -143,7 +156,7 @@ export function useDashboardData(): DashboardData {
       if (receitaIds.length > 0) {
         const { data } = await supabase
           .from('parcelas')
-          .select('id, valor, status, receita_id, data_vencimento, data_recebimento')
+          .select('id, valor, status, receita_id, data_vencimento, data_recebimento, numero_parcela')
           .in('receita_id', receitaIds);
         allParcelas = data || [];
       }
@@ -222,10 +235,20 @@ export function useDashboardData(): DashboardData {
         obra_id: a.cronograma?.obra_id,
       })).filter(a => obraIds.includes(a.obra_id));
 
-      const parc: ParcelaItem[] = allParcelas.map(p => ({
-        id: p.id, valor: Number(p.valor), status: p.status,
-        data_vencimento: p.data_vencimento, data_recebimento: p.data_recebimento,
-      }));
+      const parc: ParcelaItem[] = allParcelas.map(p => {
+        const receita = allReceitas.find(r => r.id === p.receita_id);
+        const obraId = receita?.obra_id ?? null;
+        const obra = obraId ? filtered.find((o: any) => o.id === obraId) : null;
+        return {
+          id: p.id, valor: Number(p.valor), status: p.status,
+          data_vencimento: p.data_vencimento, data_recebimento: p.data_recebimento,
+          receita_id: p.receita_id,
+          obra_id: obraId,
+          obra_nome: obra ? (obra as any).nome : null,
+          numero_parcela: p.numero_parcela ?? undefined,
+          total_parcelas: receita?.numero_parcelas ?? undefined,
+        };
+      });
 
       const desp: DespesaItem[] = allDespesas.map(d => ({
         id: d.id, valor: Number(d.valor), tipo: d.tipo, data: d.data,

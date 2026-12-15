@@ -3,7 +3,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CheckCircle2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useDashboardData } from '@/hooks/useDashboardData';
+import { useDashboardData, rotaParcelaFinanceiro } from '@/hooks/useDashboardData';
 import SensitiveValue from '@/components/dashboard/SensitiveValue';
 
 const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
@@ -85,9 +85,11 @@ export default function RequerAtencaoWidget() {
         id: `parc-${p.id}`,
         severidade: 'alta',
         urgencia: diasAtraso(p.data_vencimento, hoje),
-        texto: <>Parcela <SensitiveValue>{fmt(p.valor)}</SensitiveValue> vencida há {diasAtraso(p.data_vencimento, hoje)} dias</>,
-        meta: 'Financeiro',
-        rota: '/financeiro',
+        texto: p.numero_parcela && p.total_parcelas
+          ? <>Parcela {p.numero_parcela}/{p.total_parcelas} · <SensitiveValue>{fmt(p.valor)}</SensitiveValue> — vencida há {diasAtraso(p.data_vencimento, hoje)} dias</>
+          : <>Parcela <SensitiveValue>{fmt(p.valor)}</SensitiveValue> — vencida há {diasAtraso(p.data_vencimento, hoje)} dias</>,
+        meta: p.obra_nome || 'Financeiro',
+        rota: rotaParcelaFinanceiro(p),
       });
     });
 

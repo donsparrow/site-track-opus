@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +18,8 @@ interface Props {
   canCreate?: boolean;
   isAdmin: boolean;
   expandedReceita: string | null;
+  /** Parcela a rolar até ela e destacar por alguns segundos (link do Dashboard). */
+  destaqueParcelaId?: string | null;
   onToggleReceita: (id: string) => void;
   onNovaReceita: () => void;
   onEditarReceita: (r: ReceitaComObra) => void;
@@ -31,11 +33,30 @@ interface Props {
 }
 
 export default function TabelaReceitas({
-  receitas, anexos, canEdit, canCreate = canEdit, isAdmin, expandedReceita, onToggleReceita, onNovaReceita,
+  receitas, anexos, canEdit, canCreate = canEdit, isAdmin, expandedReceita, destaqueParcelaId, onToggleReceita, onNovaReceita,
   onEditarReceita, onExcluirReceita, onEditarParcela, onExcluirParcela, onReceberParcela,
   onCriarParcelaSaldo, onAnexar, onPreviewAnexo,
 }: Props) {
   const { parcelas } = useParcelas(expandedReceita);
+
+  const [parcelaEmDestaque, setParcelaEmDestaque] = useState<string | null>(null);
+  const destaqueFeito = useRef<string | null>(null);
+  const parcelaCarregada = !!destaqueParcelaId && parcelas.some((p) => p.id === destaqueParcelaId);
+
+  useEffect(() => {
+    if (!destaqueParcelaId || !parcelaCarregada || destaqueFeito.current === destaqueParcelaId) return;
+    destaqueFeito.current = destaqueParcelaId;
+    // A tabela (desktop) e os cards (mobile) existem ao mesmo tempo; rola até o que está visível.
+    const linhas = Array.from(document.querySelectorAll<HTMLElement>(`[data-parcela-id="${destaqueParcelaId}"]`));
+    const linha = linhas.find((el) => el.offsetParent !== null) ?? linhas[0];
+    linha?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setParcelaEmDestaque(destaqueParcelaId);
+    const t = window.setTimeout(() => setParcelaEmDestaque(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [destaqueParcelaId, parcelaCarregada]);
+
+  const classeDestaque = (id: string) =>
+    parcelaEmDestaque === id ? 'ring-2 ring-inset ring-primary bg-primary/10' : '';
 
   const renderSaldoBadge = (r: ReceitaComObra) => {
     const saldo = saldoReceita(r);
@@ -178,7 +199,7 @@ export default function TabelaReceitas({
                             {parcelas.map((p) => {
                               const st = statusParcela(p);
                               return (
-                                <TableRow key={p.id} className={st === 'atrasado' ? 'bg-destructive/5' : ''}>
+                                <TableRow key={p.id} data-parcela-id={p.id} className={`transition-all duration-500 ${classeDestaque(p.id) || (st === 'atrasado' ? 'bg-destructive/5' : '')}`}>
                                   <TableCell className="data-tech">{p.numero_parcela}</TableCell>
                                   <TableCell className="data-tech">{fmt(Number(p.valor))}</TableCell>
                                   <TableCell className="data-tech">{fmtData(p.data_vencimento)}</TableCell>
@@ -222,7 +243,7 @@ export default function TabelaReceitas({
  <div className="space-y-1 text-sm break-words"><p>Obra: {r.obras?.nome || '—'}</p><p className="text-success font-medium">Valor: {fmt(Number(r.valor_total))}</p><p className="capitalize">{r.forma_pagamento} · {r.numero_parcelas}x</p></div>
  {renderAttachments(r)}{canEdit && renderActions(r)}
 <Button variant="outline" size="sm" aria-expanded={expandedReceita === r.id} onClick={() => onToggleReceita(r.id)}>{expandedReceita === r.id ? 'Ocultar parcelas' : 'Ver parcelas'}</Button>{expandedReceita === r.id && <div className="space-y-2">{renderSaldoAviso(r)}
-{parcelas.map(p => <Card key={p.id}><CardContent className="p-3 space-y-2">
+{parcelas.map(p => <Card key={p.id} data-parcela-id={p.id} className={`transition-all duration-500 ${classeDestaque(p.id)}`}><CardContent className="p-3 space-y-2">
 <h4 className="font-medium">Parcela {p.numero_parcela} — {fmt(Number(p.valor))}</h4>
 <p className="text-sm">Vencimento: {fmtData(p.data_vencimento)}</p>
 <p className="text-sm">Recebimento: {fmtData(p.data_recebimento)}</p>

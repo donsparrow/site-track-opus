@@ -1,8 +1,11 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LucideIcon, DollarSign, TrendingUp, TrendingDown, AlertTriangle, Building2, CheckCircle2, Clock, Activity } from 'lucide-react';
-import { useDashboardData } from '@/hooks/useDashboardData';
+import { useDashboardData, rotaParcelaFinanceiro } from '@/hooks/useDashboardData';
+import { formatarDataBR, hojeLocal } from '@/lib/dataLocal';
 import SensitiveValue from '@/components/dashboard/SensitiveValue';
 
 const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
@@ -130,9 +133,11 @@ export function KpiGastosWidget() {
 }
 
 export function KpiParcelasAtrasadasWidget() {
-  const { totals, loading } = useDashboardData();
+  const { totals, parcelas, loading } = useDashboardData();
+  const navigate = useNavigate();
+  const [aberto, setAberto] = useState(false);
   const v = totals.parcelasAtrasadas;
-  return (
+  const card = (
     <KpiCard
       label="Parcelas Atrasadas"
       value={v}
@@ -142,6 +147,62 @@ export function KpiParcelasAtrasadasWidget() {
       badge={v > 0 ? 'requer ação' : 'nenhuma pendência'}
       badgeTone={v > 0 ? 'danger' : 'success'}
     />
+  );
+  if (loading || v <= 0) return card;
+
+  const hoje = hojeLocal();
+  const dias = (venc: string) =>
+    Math.max(1, Math.round((new Date(hoje + 'T00:00:00').getTime() - new Date(venc + 'T00:00:00').getTime()) / 86400000));
+  const atrasadas = parcelas
+    .filter(p => !p.data_recebimento && p.data_vencimento < hoje)
+    .sort((a, b) => a.data_vencimento.localeCompare(b.data_vencimento));
+
+  return (
+    <>
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label="Ver parcelas atrasadas"
+        className="h-full cursor-pointer rounded-lg transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&>div]:bg-transparent"
+        onClick={() => setAberto(true)}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAberto(true); } }}
+      >
+        {card}
+      </div>
+      <Dialog open={aberto} onOpenChange={setAberto}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Parcelas atrasadas</DialogTitle>
+          </DialogHeader>
+          {atrasadas.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhuma parcela atrasada.</p>
+          ) : (
+            <div className="max-h-[60vh] overflow-y-auto divide-y divide-border">
+              {atrasadas.map(p => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => { setAberto(false); navigate(rotaParcelaFinanceiro(p)); }}
+                  className="w-full flex items-start justify-between gap-3 py-2.5 px-1 text-left rounded hover:bg-muted/50 transition-colors"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium truncate">{p.obra_nome || 'Obra não identificada'}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {p.numero_parcela && p.total_parcelas ? `Parcela ${p.numero_parcela}/${p.total_parcelas}` : 'Parcela'}
+                      {' · '}vencimento {formatarDataBR(p.data_vencimento)}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="block text-sm font-semibold"><SensitiveValue>{fmt(p.valor)}</SensitiveValue></span>
+                    <span className="block text-xs text-destructive">{dias(p.data_vencimento)} dia{dias(p.data_vencimento) === 1 ? '' : 's'} de atraso</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

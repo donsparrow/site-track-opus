@@ -1,5 +1,6 @@
 import { useAcoesModulo } from '@/hooks/useAcoesModulo';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart3, FileText } from 'lucide-react';
@@ -40,8 +41,13 @@ export default function Financeiro() {
   const { podeCriar, podeEditar } = useAcoesModulo('financeiro');
   const isAdmin = role === 'admin';
 
+  const [searchParams, setSearchParams] = useSearchParams();
   const [filterObra, setFilterObra] = useState('all');
-  const [expandedReceita, setExpandedReceita] = useState<string | null>(null);
+  const [aba, setAba] = useState(() => (searchParams.get('aba') === 'receitas' ? 'receitas' : 'extrato'));
+  const [expandedReceita, setExpandedReceita] = useState<string | null>(() => searchParams.get('receita'));
+  const [destaqueParcelaId, setDestaqueParcelaId] = useState<string | null>(() => searchParams.get('parcela'));
+  // Obra vinda do link: aplicada só quando a lista de obras estiver carregada.
+  const [obraDoLink, setObraDoLink] = useState<string | null>(() => searchParams.get('obra'));
   const [previewAnexo, setPreviewAnexo] = useState<AnexoPreviewTarget | null>(null);
 
   const [receitaOpen, setReceitaOpen] = useState(false);
@@ -57,6 +63,26 @@ export default function Financeiro() {
   const [excluirParcelaAlvo, setExcluirParcelaAlvo] = useState<Parcela | null>(null);
 
   const { obras, isSuccess: obrasReady, isLoading: obrasLoading } = useObrasFinanceiro();
+
+  // Link vindo do Dashboard: guarda no estado local e limpa o endereço.
+  useEffect(() => {
+    const pAba = searchParams.get('aba');
+    const pObra = searchParams.get('obra');
+    const pReceita = searchParams.get('receita');
+    const pParcela = searchParams.get('parcela');
+    if (!pAba && !pObra && !pReceita && !pParcela) return;
+    if (pAba === 'receitas') setAba('receitas');
+    if (pObra) setObraDoLink(pObra);
+    if (pReceita) setExpandedReceita(pReceita);
+    if (pParcela) setDestaqueParcelaId(pParcela);
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (!obraDoLink || !obrasReady) return;
+    if (obras.some((o) => o.id === obraDoLink)) setFilterObra(obraDoLink);
+    setObraDoLink(null);
+  }, [obraDoLink, obrasReady, obras]);
   const scope = { filterObra, obras, obrasReady };
   const receitasQuery = useReceitas(scope);
   const despesasQuery = useDespesas(scope);
@@ -95,7 +121,7 @@ export default function Financeiro() {
       {erro ? (
         <ErroCarregamento onRetry={recarregar} />
       ) : (
-        <Tabs defaultValue="extrato">
+        <Tabs value={aba} onValueChange={setAba}>
           <TabsList className="mb-6">
             <TabsTrigger value="extrato"><BarChart3 className="h-4 w-4 mr-1" />Extrato</TabsTrigger>
             <TabsTrigger value="receitas">Receitas ({receitas.length})</TabsTrigger>
@@ -131,6 +157,7 @@ export default function Financeiro() {
                 canCreate={podeCriar}
                 isAdmin={isAdmin}
                 expandedReceita={expandedReceita}
+                destaqueParcelaId={destaqueParcelaId}
                 onToggleReceita={(id) => setExpandedReceita((prev) => (prev === id ? null : id))}
                 onNovaReceita={() => setReceitaOpen(true)}
                 onEditarReceita={setEditReceita}
