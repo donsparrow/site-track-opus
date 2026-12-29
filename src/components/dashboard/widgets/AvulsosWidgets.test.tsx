@@ -41,3 +41,5 @@ describe('Contas a Pagar mantém o total das obras', () => {
     if (estado === 'erro') { expect(html).toContain('Tentar novamente'); expect(html.indexOf('Sem os lançamentos')).toBeGreaterThan(html.indexOf('1 pendentes')); }
   });
 });
+
+it.each([1, 3])('alerta da parcela única omite número, mas mantém valor e obra (total %s)', total => { mocks.data.parcelasAtencao[0] = { ...mocks.data.parcelasAtencao[0], numero_parcela: 1, total_parcelas: total }; const html=renderToStaticMarkup(<RequerAtencaoWidget />); expect(html).toContain('300,00'); expect(html).toContain('Obra Aurora'); expect(html.includes('Parcela')).toBe(total > 1); if(total > 1) expect(html).toContain('/3'); });

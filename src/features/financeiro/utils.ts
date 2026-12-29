@@ -5,6 +5,9 @@ import type { DespesaComObra, Parcela, ReceitaComObra, StatusParcela } from './t
 export const fmt = (val: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
 
+export const rotuloParcela = (descricao: string, numero: number, total: number) =>
+  total > 1 ? `${descricao} — parcela ${numero}/${total}` : descricao;
+
 export const fmtData = (data?: string | null) =>
   data ? new Date(data + 'T00:00:00').toLocaleDateString('pt-BR') : '—';
 

@@ -92,9 +92,9 @@ export default function RequerAtencaoWidget() {
         id: `parc-${p.id}-${p.data_vencimento}`,
         severidade: 'alta',
         urgencia: diasAtraso(p.data_vencimento, hoje),
-        texto: p.numero_parcela && p.total_parcelas
+        texto: p.numero_parcela && p.total_parcelas > 1
           ? <>Parcela {p.numero_parcela}/{p.total_parcelas} · <SensitiveValue>{fmt(p.valor)}</SensitiveValue> — vencida há {diasAtraso(p.data_vencimento, hoje)} dias</>
-          : <>Parcela <SensitiveValue>{fmt(p.valor)}</SensitiveValue> — vencida há {diasAtraso(p.data_vencimento, hoje)} dias</>,
+          : <><SensitiveValue>{fmt(p.valor)}</SensitiveValue> — vencida há {diasAtraso(p.data_vencimento, hoje)} dias</>,
         meta: p.obra_nome || 'Financeiro',
         rota: rotaParcelaFinanceiro(p),
       });

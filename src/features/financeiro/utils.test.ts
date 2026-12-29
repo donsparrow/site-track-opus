@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { despesaPagaNoExtrato, pagamentoDespesa, resumoCaixa, statusDespesa, statusParcela } from './utils';
+import { despesaPagaNoExtrato, pagamentoDespesa, resumoCaixa, rotuloParcela, statusDespesa, statusParcela } from './utils';
 import type { Parcela } from './types';
 
 afterEach(() => vi.useRealTimers());
@@ -42,3 +42,5 @@ describe('pagamentos e extrato', () => {
     expect(despesaPagaNoExtrato({ status: 'pago', data_pagamento: '2026-12-29' })).toBe(true);
   });
 });
+
+it.each([[1, 1, "Serviço"], [2, 3, "Serviço — parcela 2/3"]])("rótulo com parcela %s de %s", (numero, total, esperado) => { expect(rotuloParcela("Serviço", numero as number, total as number)).toBe(esperado); });

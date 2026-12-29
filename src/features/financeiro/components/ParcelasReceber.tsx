@@ -6,18 +6,18 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import SensitiveValue from '@/components/dashboard/SensitiveValue';
 import { contaParcela, filtrarContas, selecionadasValidas, statusConta, type ChipConta, type ParcelaLista } from '../contas';
-import { fmt, fmtData } from '../utils';
+import { fmt, fmtData, rotuloParcela } from '../utils';
 import { nomeCentro } from '../filtros';
 import { useBaixaContas } from '../hooks/useBaixaContas';
 import type { Parcela } from '../types';
 import { ContasFiltros, ContasRodape, ContasSelecao, corStatusConta } from './ContasControles';
 import BaixaContasDialog from './BaixaContasDialog';
-export default function ParcelasReceber({ parcelas, inicio, fim, podeEditar, onReceber }: { parcelas: ParcelaLista[]; inicio: string; fim: string; podeEditar: boolean; onReceber: (p: Parcela) => void }) {
-  const [chip, setChip] = useState<ChipConta>('aberto'); const [busca, setBusca] = useState(''); const [ids, setIds] = useState<string[]>([]); const [lote, setLote] = useState<string[] | null>(null); const { baixar } = useBaixaContas();
+export default function ParcelasReceber({ parcelas, inicio, fim, podeEditar, onReceber, chipInicial = 'aberto' }: { chipInicial?: ChipConta; parcelas: ParcelaLista[]; inicio: string; fim: string; podeEditar: boolean; onReceber: (p: Parcela) => void }) {
+  const [chip, setChip] = useState<ChipConta>(chipInicial); const [busca, setBusca] = useState(''); const [ids, setIds] = useState<string[]>([]); const [lote, setLote] = useState<string[] | null>(null); const { baixar } = useBaixaContas();
   const contas = parcelas.map(contaParcela), filtradas = filtrarContas(contas, chip, busca, inicio, fim), visiveis = new Set(filtradas.map(c => c.id)), linhas = parcelas.filter(p => visiveis.has(p.id)), selecionadas = selecionadasValidas(filtradas, ids);
   const alternar = (id: string, checked: boolean) => setIds(prev => checked ? [...new Set([...prev, id])] : prev.filter(i => i !== id));
   const selecao = (p: ParcelaLista) => podeEditar && !p.data_recebimento ? <Checkbox aria-label={`Selecionar parcela: ${p.receitas.descricao} ${p.numero_parcela}`} checked={ids.includes(p.id)} onCheckedChange={v => alternar(p.id, v === true)} /> : null;
-  const descricao = (p: ParcelaLista) => <div><p className="font-medium break-words">{p.receitas.descricao} — parcela {p.numero_parcela}/{p.receitas.numero_parcelas}</p>{p.receitas.obra_id === null && <p className="text-sm text-muted-foreground">{p.receitas.cliente_nome}</p>}</div>;
+  const descricao = (p: ParcelaLista) => <div><p className="font-medium break-words">{rotuloParcela(p.receitas.descricao, p.numero_parcela, p.receitas.numero_parcelas)}</p>{p.receitas.obra_id === null && <p className="text-sm text-muted-foreground">{p.receitas.cliente_nome}</p>}</div>;
   const centro = (p: ParcelaLista) => <div className="text-sm">{nomeCentro(p.receitas.obra_id, p.receitas.obras?.nome)}<p className="text-muted-foreground">{p.receitas.financeiro_categorias?.nome ?? '—'}</p></div>;
   const status = (p: ParcelaLista) => { const label = statusConta(contaParcela(p)); return <div><Badge variant="outline" className={corStatusConta(label)}>{label}</Badge>{p.data_recebimento && <p className="text-xs text-muted-foreground mt-1">{fmtData(p.data_recebimento)}</p>}</div>; };
   const acao = (p: ParcelaLista) => podeEditar && !p.data_recebimento && <Button size="sm" variant="outline" onClick={() => onReceber(p)}>Receber</Button>;

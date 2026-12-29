@@ -18,12 +18,12 @@ import { ContasFiltros, ContasRodape, ContasSelecao, corStatusConta } from './Co
 import BaixaContasDialog from './BaixaContasDialog';
 import EncerrarRecorrenciaDialog from './EncerrarRecorrenciaDialog';
 interface Props {
-  despesas: DespesaComObra[]; anexos: FinanceiroAnexo[]; canEdit: boolean; isAdmin: boolean; inicio: string; fim: string;
+  chipInicial?: ChipConta; despesas: DespesaComObra[]; anexos: FinanceiroAnexo[]; canEdit: boolean; isAdmin: boolean; inicio: string; fim: string;
   onPagarDespesa: (d: DespesaComObra) => void; onDesfazerPagamento: (d: DespesaComObra) => void;
   onEditarDespesa: (d: DespesaComObra) => void; onExcluirDespesa: (id: string) => void; onAnexar: (id: string) => void; onPreviewAnexo: (target: AnexoPreviewTarget) => void;
 }
-export default function TabelaDespesas({ despesas, anexos, canEdit, isAdmin, inicio, fim, onPagarDespesa, onDesfazerPagamento, onEditarDespesa, onExcluirDespesa, onAnexar, onPreviewAnexo }: Props) {
-  const [chip, setChip] = useState<ChipConta>('aberto'), [busca, setBusca] = useState(''), [ids, setIds] = useState<string[]>([]), [lote, setLote] = useState<string[] | null>(null), [grupo, setGrupo] = useState<string | null>(null);
+export default function TabelaDespesas({ despesas, anexos, canEdit, isAdmin, inicio, fim, onPagarDespesa, onDesfazerPagamento, onEditarDespesa, onExcluirDespesa, onAnexar, onPreviewAnexo, chipInicial = 'aberto' }: Props) {
+  const [chip, setChip] = useState<ChipConta>(chipInicial), [busca, setBusca] = useState(''), [ids, setIds] = useState<string[]>([]), [lote, setLote] = useState<string[] | null>(null), [grupo, setGrupo] = useState<string | null>(null);
   const { baixar, encerrar } = useBaixaContas();
   const contas = despesas.map(contaDespesa), filtradas = filtrarContas(contas, chip, busca, inicio, fim), visiveis = new Set(filtradas.map(c => c.id)), linhas = despesas.filter(d => visiveis.has(d.id)), selecionadas = selecionadasValidas(filtradas, ids), revisoes = contas.filter(c => c.revisar && c.aberta).length;
   const selecao = (d: DespesaComObra) => canEdit && d.status === 'pendente' ? <Checkbox aria-label={`Selecionar despesa: ${d.descricao}`} checked={ids.includes(d.id)} onCheckedChange={v => setIds(prev => v === true ? [...new Set([...prev, d.id])] : prev.filter(id => id !== d.id))} /> : null;

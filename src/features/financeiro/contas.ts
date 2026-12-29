@@ -1,10 +1,11 @@
+import { rotuloParcela } from './utils';
 import { hojeLocal } from '@/lib/dataLocal';
 import type { DespesaComObra, Parcela } from './types';
 export type ChipConta = 'aberto' | 'vencidas' | 'a_vencer' | 'periodo' | 'revisar' | 'todas';
 export type ParcelaLista = Parcela & { receitas: { descricao: string; obra_id: string | null; cliente_nome: string | null; numero_parcelas: number; obras: { nome: string } | null; financeiro_categorias: { nome: string } | null } };
 export type Conta = { id: string; valor: number; vencimento: string | null; baixa: string | null; aberta: boolean; revisar: boolean; busca: string };
 export const normalizarBusca = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
-export function contaParcela(p: ParcelaLista): Conta { return { id: p.id, valor: Number(p.valor), vencimento: p.data_vencimento, baixa: p.data_recebimento, aberta: !p.data_recebimento, revisar: false, busca: [p.receitas.descricao, p.receitas.cliente_nome, p.receitas.obras?.nome, p.receitas.obra_id === null ? 'J&A Administrativo' : '', p.receitas.financeiro_categorias?.nome, `parcela ${p.numero_parcela}/${p.receitas.numero_parcelas}`].join(' ') }; }
+export function contaParcela(p: ParcelaLista): Conta { return { id: p.id, valor: Number(p.valor), vencimento: p.data_vencimento, baixa: p.data_recebimento, aberta: !p.data_recebimento, revisar: false, busca: [rotuloParcela(p.receitas.descricao, p.numero_parcela, p.receitas.numero_parcelas), p.receitas.cliente_nome, p.receitas.obras?.nome, p.receitas.obra_id === null ? 'J&A Administrativo' : '', p.receitas.financeiro_categorias?.nome].join(' ') }; }
 export function contaDespesa(d: DespesaComObra): Conta { return { id: d.id, valor: Number(d.valor), vencimento: d.data_vencimento, baixa: d.data_pagamento, aberta: d.status === 'pendente', revisar: d.revisao_pendente, busca: [d.descricao, d.obras?.nome, d.obra_id === null ? 'J&A Administrativo' : '', d.financeiro_categorias?.nome].join(' ') }; }
 export function atendeChip(c: Conta, chip: ChipConta, inicio: string, fim: string, hoje = hojeLocal()) {
   if (chip === 'aberto') return c.aberta;

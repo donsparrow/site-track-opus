@@ -7,6 +7,7 @@ import { ArrowDownLeft, ArrowUpRight, CircleDollarSign, Percent, Wallet, Clock }
 import SensitiveValue from '@/components/dashboard/SensitiveValue';
 import { useValueVisibility } from '@/hooks/useValueVisibility';
 import { useVisaoGeral } from '../hooks/useVisaoGeral';
+import type { ChipConta } from '../contas';
 import { fmt } from '../utils';
 import { formatarDataBR } from '@/lib/dataLocal';
 
@@ -25,7 +26,7 @@ function Grafico({ titulo, vazio, children, rodape, hidden }: { titulo: string; 
   </Card>;
 }
 
-export default function VisaoGeralFinanceiro({ inicio, fim, centro }: { inicio: string; fim: string; centro: string }) {
+export default function VisaoGeralFinanceiro({ inicio, fim, centro, onAbrir }: { inicio: string; fim: string; centro: string; onAbrir: (aba: 'receber' | 'pagar', chip: ChipConta) => void }) {
   const { data, isLoading, isError, refetch } = useVisaoGeral(inicio, fim, centro);
   const { hidden } = useValueVisibility();
   if (isLoading) return <div className="space-y-6" aria-label="Carregando visão geral"><div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-36" />)}</div><Skeleton className="h-80" /></div>;
@@ -36,8 +37,8 @@ export default function VisaoGeralFinanceiro({ inicio, fim, centro }: { inicio: 
     { label: 'Recebido', valor: fmt(k.recebido), sub: 'no período · caixa', Icon: ArrowDownLeft, color: 'text-success' },
     { label: 'Pago', valor: fmt(k.pago), sub: 'no período · caixa', Icon: ArrowUpRight, color: 'text-destructive' },
     { label: 'Resultado de caixa', valor: fmt(k.saldo_periodo), sub: 'no período · caixa', Icon: Wallet, color: k.saldo_periodo < 0 ? 'text-destructive' : 'text-success' },
-    { label: 'A receber 30 dias', valor: fmt(k.a_receber_30), sub: 'a partir de hoje', Icon: CircleDollarSign, color: 'text-success', extras: <>{k.a_receber_vencido_qtd > 0 && <p className="text-destructive"><SensitiveValue>{fmt(k.a_receber_vencido)} vencidos ({k.a_receber_vencido_qtd})</SensitiveValue></p>}</> },
-    { label: 'A pagar 30 dias', valor: fmt(k.a_pagar_30), sub: 'a partir de hoje', Icon: Clock, color: 'text-destructive', extras: <>{k.a_pagar_vencido_qtd > 0 && <p className="text-destructive"><SensitiveValue>{fmt(k.a_pagar_vencido)} vencidos ({k.a_pagar_vencido_qtd})</SensitiveValue></p>}{k.a_pagar_sem_vencimento_qtd > 0 && <p className="text-muted-foreground"><SensitiveValue>{fmt(k.a_pagar_sem_vencimento)} sem vencimento ({k.a_pagar_sem_vencimento_qtd})</SensitiveValue></p>}</> },
+    { label: 'A receber 30 dias', valor: fmt(k.a_receber_30), sub: 'a partir de hoje', Icon: CircleDollarSign, color: 'text-success', extras: <>{k.a_receber_vencido_qtd > 0 && <button type="button" aria-label="Ver parcelas vencidas" onClick={() => onAbrir('receber', 'vencidas')} className="block text-left text-destructive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"><SensitiveValue>{fmt(k.a_receber_vencido)}</SensitiveValue> vencidos ({k.a_receber_vencido_qtd})</button>}</> },
+    { label: 'A pagar 30 dias', valor: fmt(k.a_pagar_30), sub: 'a partir de hoje', Icon: Clock, color: 'text-destructive', extras: <>{k.a_pagar_vencido_qtd > 0 && <button type="button" aria-label="Ver despesas vencidas" onClick={() => onAbrir('pagar', 'vencidas')} className="block text-left text-destructive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"><SensitiveValue>{fmt(k.a_pagar_vencido)}</SensitiveValue> vencidos ({k.a_pagar_vencido_qtd})</button>}{k.a_pagar_sem_vencimento_qtd > 0 && <button type="button" aria-label="Ver despesas sem vencimento" onClick={() => onAbrir('pagar', 'aberto')} className="block text-left text-muted-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"><SensitiveValue>{fmt(k.a_pagar_sem_vencimento)}</SensitiveValue> sem vencimento ({k.a_pagar_sem_vencimento_qtd})</button>}</> },
     { label: 'Margem de contribuição', valor: k.margem_contribuicao_pct === null ? '—' : `${Number(k.margem_contribuicao_pct).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`, sub: 'competência', Icon: Percent, color: 'text-primary' },
   ];
   return <div className="space-y-6">

@@ -25,7 +25,7 @@ import TabelaSkeleton from '@/features/financeiro/components/TabelaSkeleton';
 import TabelaReceitas from '@/features/financeiro/components/TabelaReceitas';
 import { Badge } from '@/components/ui/badge';
 import { useParcelasLista } from '@/features/financeiro/hooks/useParcelasLista';
-import { abaFinanceiro, atendeChip, contaParcela, contaDespesa } from '@/features/financeiro/contas';
+import { abaFinanceiro, atendeChip, contaParcela, contaDespesa, type ChipConta } from '@/features/financeiro/contas';
 import ParcelasReceber from '@/features/financeiro/components/ParcelasReceber';
 import TabelaDespesas from '@/features/financeiro/components/TabelaDespesas';
 import NotasFiscaisTab from '@/features/financeiro/components/NotasFiscaisTab';
@@ -56,6 +56,12 @@ export default function Financeiro() {
   const periodo = periodoFinanceiro(filtros.periodo, undefined, filtros.inicio, filtros.fim);
   const periodoValido = !!periodo.inicio && !!periodo.fim && periodo.inicio <= periodo.fim;
   const [aba, setAba] = useState(() => abaFinanceiro(searchParams.get('aba')));
+  const [chipInicial, setChipInicial] = useState<{ chip: ChipConta; clique: number }>({ chip: 'aberto', clique: 0 });
+  const abrirContas = (destino: 'receber' | 'pagar', chip: ChipConta) => {
+    setChipInicial(prev => ({ chip, clique: prev.clique + 1 }));
+    if (destino === 'receber') setModoReceber('parcelas');
+    setAba(destino);
+  };
   const [modoReceber, setModoReceber] = useState(() => searchParams.get('aba') === 'receitas' || searchParams.get('parcela') ? 'contratos' : 'parcelas');
   const [expandedReceita, setExpandedReceita] = useState<string | null>(() => searchParams.get('receita'));
   const [destaqueParcelaId, setDestaqueParcelaId] = useState<string | null>(() => searchParams.get('parcela'));
@@ -168,7 +174,7 @@ export default function Financeiro() {
           </TabsList></div>
 
           <TabsContent value="visao">
-            {periodoValido && <Suspense fallback={<TabelaSkeleton />}><VisaoGeralFinanceiro inicio={periodo.inicio} fim={periodo.fim} centro={filterObra} /></Suspense>}
+            {periodoValido && <Suspense fallback={<TabelaSkeleton />}><VisaoGeralFinanceiro onAbrir={abrirContas} inicio={periodo.inicio} fim={periodo.fim} centro={filterObra} /></Suspense>}
           </TabsContent>
 
           <TabsContent value="fluxo">
@@ -183,7 +189,7 @@ export default function Financeiro() {
 
           <TabsContent value="receber">
             <div className="flex gap-2 mb-4" role="group" aria-label="Visualização A Receber"><Button variant={modoReceber === 'parcelas' ? 'default' : 'outline'} aria-pressed={modoReceber === 'parcelas'} onClick={() => setModoReceber('parcelas')}>Parcelas</Button><Button variant={modoReceber === 'contratos' ? 'default' : 'outline'} aria-pressed={modoReceber === 'contratos'} onClick={() => setModoReceber('contratos')}>Contratos</Button></div>
-            {modoReceber === 'parcelas' ? (parcelasListaQuery.isLoading ? <TabelaSkeleton /> : parcelasListaQuery.isError ? <ErroCarregamento onRetry={() => parcelasListaQuery.refetch()} /> : <ParcelasReceber key={filterObra} parcelas={parcelasLista} inicio={periodo.inicio} fim={periodo.fim} podeEditar={podeEditar} onReceber={setReceberAlvo} />) : carregando ? (
+            {modoReceber === 'parcelas' ? (parcelasListaQuery.isLoading ? <TabelaSkeleton /> : parcelasListaQuery.isError ? <ErroCarregamento onRetry={() => parcelasListaQuery.refetch()} /> : <ParcelasReceber key={`${filterObra}-${chipInicial.clique}`} chipInicial={chipInicial.chip} parcelas={parcelasLista} inicio={periodo.inicio} fim={periodo.fim} podeEditar={podeEditar} onReceber={setReceberAlvo} />) : carregando ? (
               <TabelaSkeleton />
             ) : (
               <TabelaReceitas
@@ -211,7 +217,7 @@ export default function Financeiro() {
             {carregando ? (
               <TabelaSkeleton />
             ) : (
-              <TabelaDespesas key={filterObra}
+              <TabelaDespesas key={`${filterObra}-${chipInicial.clique}`} chipInicial={chipInicial.chip}
                 inicio={periodo.inicio}
                 fim={periodo.fim}
                 despesas={despesas}

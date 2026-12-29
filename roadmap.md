@@ -64,3 +64,6 @@
 
 - [x] Manter os dois widgets visíveis durante carregamento/falha dos avulsos, sem mudar consultas ou cálculos.
 - [x] Testar sucesso/carregamento/erro em cada widget: seis testes aprovados e três cenários no navegador, com chegada dos avulsos e ambos os botões de retry conferidos; sem dados reais.
+
+- [x] Ocultar parcela única nas listas/alertas/Fluxo e adicionar atalhos com chips na Visão Geral.
+- [x] Conferir 68 testes e seis cenários no navegador; corpo da função com somente duas descrições alteradas e grants preservados; revisão sem achados críticos/altos. Dados reais não foram gravados.
