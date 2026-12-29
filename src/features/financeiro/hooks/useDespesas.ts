@@ -24,7 +24,7 @@ export function useDespesas({ filterObra, obras, obrasReady, enabled = true }: O
       const rows: DespesaComObra[] = [];
       let offset = 0;
       for (;;) {
-        let q = supabase.from('despesas').select('id, obra_id, empresa_id, tipo, descricao, valor, data, forma_pagamento, anexo, created_at, updated_at, tipo_pagamento, data_vencimento, manutencao_id, categoria_id, status, data_pagamento, fechamento_id, obras(nome)')
+        let q = supabase.from('despesas').select('id, obra_id, empresa_id, tipo, descricao, valor, data, forma_pagamento, anexo, created_at, updated_at, tipo_pagamento, data_vencimento, manutencao_id, categoria_id, status, data_pagamento, fechamento_id, grupo_id, grupo_tipo, grupo_numero, grupo_total, revisao_pendente, obras(nome), financeiro_categorias(nome)')
           .order('data', { ascending: false }).order('id').range(offset, offset + 499);
         q = aplicarCentro(q, filterObra, allowedObraIds);
         const { data, error } = await q;

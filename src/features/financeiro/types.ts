@@ -15,7 +15,7 @@ export type ReceitaComObra = Receita & {
   obras: { nome: string } | null;
   parcelas?: { valor: number }[] | null;
 };
-export type DespesaComObra = Despesa & { obras: { nome: string } | null };
+export type DespesaComObra = Despesa & { obras: { nome: string } | null; financeiro_categorias?: { nome: string } | null };
 
 /** Linha crua retornada pela query de parcelas recebidas (com join). */
 export type ParcelaComReceita = Parcela & {

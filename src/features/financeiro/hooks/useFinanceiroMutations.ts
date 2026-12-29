@@ -60,6 +60,8 @@ export function useFinanceiroMutations() {
 
   const invalidateListas = () =>
     invalidate([
+      ['dashboard'],
+      ['parcelas-em-aberto-financeiro'],
       financeiroPrefixes.visaoGeral,
       financeiroPrefixes.receitas,
       financeiroPrefixes.despesas,

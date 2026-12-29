@@ -1,143 +1,36 @@
+import { useState } from 'react';
 import { nomeCentro } from '../filtros';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Pencil, Trash2, Upload, MoreHorizontal, Undo2 } from 'lucide-react';
+import { MoreHorizontal, Paperclip } from 'lucide-react';
 import type { AnexoPreviewTarget } from '@/components/AnexoPreviewDialog';
+import SensitiveValue from '@/components/dashboard/SensitiveValue';
 import AnexosInline from './AnexosInline';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { fmt, fmtData, tipoLabels, statusDespesa } from '../utils';
+import { fmt, fmtData } from '../utils';
 import type { DespesaComObra, FinanceiroAnexo } from '../types';
-
+import { contaDespesa, filtrarContas, selecionadasValidas, statusConta, type ChipConta } from '../contas';
+import { useBaixaContas } from '../hooks/useBaixaContas';
+import { ContasFiltros, ContasRodape, ContasSelecao, corStatusConta } from './ContasControles';
+import BaixaContasDialog from './BaixaContasDialog';
+import EncerrarRecorrenciaDialog from './EncerrarRecorrenciaDialog';
 interface Props {
-  despesas: DespesaComObra[];
-  anexos: FinanceiroAnexo[];
-  canEdit: boolean;
-  isAdmin: boolean;
-  onPagarDespesa: (d: DespesaComObra) => void;
-  onDesfazerPagamento: (d: DespesaComObra) => void;
-  onEditarDespesa: (d: DespesaComObra) => void;
-  onExcluirDespesa: (id: string) => void;
-  onAnexar: (registroId: string) => void;
-  onPreviewAnexo: (target: AnexoPreviewTarget) => void;
+  despesas: DespesaComObra[]; anexos: FinanceiroAnexo[]; canEdit: boolean; isAdmin: boolean; inicio: string; fim: string;
+  onPagarDespesa: (d: DespesaComObra) => void; onDesfazerPagamento: (d: DespesaComObra) => void;
+  onEditarDespesa: (d: DespesaComObra) => void; onExcluirDespesa: (id: string) => void; onAnexar: (id: string) => void; onPreviewAnexo: (target: AnexoPreviewTarget) => void;
 }
-
-export default function TabelaDespesas({
-  despesas, anexos, canEdit, isAdmin, onEditarDespesa, onExcluirDespesa, onAnexar, onPreviewAnexo, onPagarDespesa, onDesfazerPagamento,
-}: Props) {
-  const renderActions = (d: DespesaComObra) => (
-    <div className="flex items-center gap-1 flex-wrap">
-                        {d.status === 'pendente' && <Button size="sm" variant="outline" className="h-7" onClick={() => onPagarDespesa(d)}>Pagar</Button>}
-                        {d.status === 'pago' && <DropdownMenu>
-                          <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Ações de pagamento: ${d.descricao}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                          <DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => onDesfazerPagamento(d)}><Undo2 className="h-4 w-4 mr-2" />Desfazer pagamento</DropdownMenuItem></DropdownMenuContent>
-                        </DropdownMenu>}
-                        <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => onEditarDespesa(d)} title="Editar">
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        {isAdmin && (
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive"
-                            onClick={() => onExcluirDespesa(d.id)} title="Excluir">
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        )}
-                      </div>
-  );
-
-  const renderStatus = (d: DespesaComObra) => {
-    const status = statusDespesa(d);
-    const labels = { paga: 'Paga', vencida: 'Vencida', vence_hoje: 'Vence hoje', pendente: 'Pendente', sem_vencimento: 'Pendente · sem vencimento' };
-    const cor = status === 'paga' ? 'border-success/30 bg-success/10 text-success'
-      : status === 'vencida' ? 'border-destructive/30 bg-destructive/10 text-destructive'
-      : status === 'vence_hoje' ? 'border-warning/30 bg-warning/10 text-warning' : '';
-    return <div><Badge variant="outline" className={cor}>{labels[status]}</Badge>
-      {status === 'paga' && <p className="text-xs text-muted-foreground mt-1">{fmtData(d.data_pagamento)}</p>}</div>;
-  };
-
-  const renderAttachments = (d: DespesaComObra) => (
-    <div className="flex items-center gap-1">
-                      <AnexosInline anexos={anexos} registroId={d.id} tipoRegistro="despesa" onPreview={onPreviewAnexo} />
-                      {canEdit && (
-                        <Button size="icon" variant="ghost" className="h-6 w-6 ml-1" onClick={() => onAnexar(d.id)} title="Anexar arquivo">
-                          <Upload className="h-3.5 w-3.5 text-muted-foreground" />
-                        </Button>
-                      )}
-                    </div>
-  );
-
-  return (
-    <>
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-lg font-display font-semibold">Despesas</h2>
-      </div>
-      <Card>
-        <CardContent className="p-0">
-          <div className="hidden md:block">
-<Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Descrição</TableHead>
-                <TableHead>Obra</TableHead>
-                <TableHead>Tipo</TableHead>
-                <TableHead>Valor</TableHead>
-                <TableHead>Data</TableHead>
-                <TableHead>Vencimento</TableHead>
-                <TableHead>Pgto</TableHead>
-                <TableHead>Forma</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Anexos</TableHead>
-                {canEdit && <TableHead>Ações</TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {despesas.map((d) => (
-                <TableRow key={d.id}>
-                  <TableCell className="font-medium">{d.descricao}</TableCell>
-                  <TableCell>{nomeCentro(d.obra_id, d.obras?.nome)}</TableCell>
-                  <TableCell><Badge variant="secondary">{tipoLabels[d.tipo] || d.tipo}</Badge></TableCell>
-                  <TableCell className="data-tech text-destructive font-medium">{fmt(Number(d.valor))}</TableCell>
-                  <TableCell className="data-tech">{fmtData(d.data)}</TableCell>
-                  <TableCell className="data-tech">{fmtData(d.data_vencimento)}</TableCell>
-                  <TableCell>
-                    <Badge variant={d.tipo_pagamento === 'prazo' ? 'outline' : 'secondary'}>
-                      {d.tipo_pagamento === 'prazo' ? 'A Prazo' : 'À Vista'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="capitalize">{d.forma_pagamento || '—'}</TableCell>
-                  <TableCell>{renderStatus(d)}</TableCell>
-                  <TableCell>
-                    {renderAttachments(d)}
-                  </TableCell>
-                  {canEdit && (
-                    <TableCell>
-                      {renderActions(d)}
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))}
-              {despesas.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={canEdit ? 11 : 10} className="text-center py-8 text-muted-foreground">
-                    Nenhuma despesa cadastrada
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-</div>
-<div className="md:hidden space-y-3 p-3">
- {despesas.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Nenhuma despesa cadastrada</p>}
- {despesas.map((d) => (
- <Card key={d.id}><CardContent className="p-4 space-y-3">
- <h3 className="font-semibold break-words">{d.descricao}</h3>
- <div className="space-y-1 text-sm break-words"><p>Obra: {nomeCentro(d.obra_id, d.obras?.nome)}</p><p className="text-destructive font-medium">Valor: {fmt(Number(d.valor))}</p><p>Vencimento: {fmtData(d.data_vencimento)}</p></div>
- {renderStatus(d)}{renderAttachments(d)}{canEdit && renderActions(d)}
- </CardContent></Card>
- ))}
- </div>
-        </CardContent>
-      </Card>
-    </>
-  );
+export default function TabelaDespesas({ despesas, anexos, canEdit, isAdmin, inicio, fim, onPagarDespesa, onDesfazerPagamento, onEditarDespesa, onExcluirDespesa, onAnexar, onPreviewAnexo }: Props) {
+  const [chip, setChip] = useState<ChipConta>('aberto'), [busca, setBusca] = useState(''), [ids, setIds] = useState<string[]>([]), [lote, setLote] = useState<string[] | null>(null), [grupo, setGrupo] = useState<string | null>(null);
+  const { baixar, encerrar } = useBaixaContas();
+  const contas = despesas.map(contaDespesa), filtradas = filtrarContas(contas, chip, busca, inicio, fim), visiveis = new Set(filtradas.map(c => c.id)), linhas = despesas.filter(d => visiveis.has(d.id)), selecionadas = selecionadasValidas(filtradas, ids), revisoes = contas.filter(c => c.revisar && c.aberta).length;
+  const selecao = (d: DespesaComObra) => canEdit && d.status === 'pendente' ? <Checkbox aria-label={`Selecionar despesa: ${d.descricao}`} checked={ids.includes(d.id)} onCheckedChange={v => setIds(prev => v === true ? [...new Set([...prev, d.id])] : prev.filter(id => id !== d.id))} /> : null;
+  const acoes = (d: DespesaComObra) => canEdit && <div className="flex items-center gap-1">{d.status === 'pendente' && <Button size="sm" variant="outline" onClick={() => onPagarDespesa(d)}>Pagar</Button>}<DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="ghost" aria-label={`Ações da despesa: ${d.descricao}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => onEditarDespesa(d)}>Editar</DropdownMenuItem><DropdownMenuItem onSelect={() => onAnexar(d.id)}>Anexar</DropdownMenuItem>{d.status === 'pago' && <DropdownMenuItem onSelect={() => onDesfazerPagamento(d)}>Desfazer pagamento</DropdownMenuItem>}{d.status === 'pendente' && d.grupo_tipo === 'recorrente' && d.grupo_id && <DropdownMenuItem onSelect={() => setGrupo(d.grupo_id)}>Encerrar recorrência</DropdownMenuItem>}{isAdmin && <DropdownMenuItem className="text-destructive" onSelect={() => onExcluirDespesa(d.id)}>Excluir</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu></div>;
+  const status = (d: DespesaComObra) => { const label = d.status === 'pago' ? 'Paga' : statusConta(contaDespesa(d)); return <Badge variant="outline" className={corStatusConta(label)} title={d.status === 'pago' ? `Pago ${fmtData(d.data_pagamento)} · ${d.forma_pagamento || 'Forma não informada'}` : undefined}>{label}</Badge>; };
+  const descricao = (d: DespesaComObra) => <div className="space-y-2"><p className="font-medium break-words">{d.descricao}</p><div className="flex flex-wrap gap-1">{d.grupo_tipo && <Badge variant="secondary">{d.grupo_tipo === 'recorrente' ? 'recorrente' : 'parcela'} {d.grupo_numero}/{d.grupo_total}</Badge>}{d.revisao_pendente && <Badge variant="outline" className="text-warning border-warning/30">revisar</Badge>}{d.fechamento_id && <Badge variant="secondary">fechamento</Badge>}{d.manutencao_id && <Badge variant="secondary">ferramentas</Badge>}{anexos.some(a => a.tipo_registro === 'despesa' && a.registro_id === d.id) && <Paperclip className="h-4 w-4 text-muted-foreground" aria-label="Possui anexo" />}</div><AnexosInline anexos={anexos} registroId={d.id} tipoRegistro="despesa" onPreview={onPreviewAnexo} /></div>;
+  const vencimento = (d: DespesaComObra) => <div>{fmtData(d.data_vencimento)}{d.status === 'pago' && <p className="text-xs text-muted-foreground">pago {fmtData(d.data_pagamento)}</p>}</div>;
+  const centro = (d: DespesaComObra) => <div className="text-sm">{nomeCentro(d.obra_id, d.obras?.nome)}<p className="text-muted-foreground">{d.financeiro_categorias?.nome ?? '—'}</p></div>;
+  return <>{revisoes > 0 && <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-warning/30 bg-warning/10 p-4 text-sm" role="status"><p className="flex-1">{revisoes} despesas a prazo cadastradas antes da atualização estão pendentes. Confira cada uma e dê baixa com a data real.</p><Button variant="outline" size="sm" onClick={() => { setChip('revisar'); setBusca(''); setIds([]); }}>Revisar agora</Button></div>}<ContasFiltros contas={contas} chip={chip} onChip={v => { setChip(v); setIds([]); }} busca={busca} onBusca={v => { setBusca(v); setIds([]); }} inicio={inicio} fim={fim} despesa /><ContasSelecao contas={selecionadas} despesa onConfirm={() => setLote(selecionadas.map(c => c.id))} onLimpar={() => setIds([])} /><Card><CardContent className="p-0"><div className="hidden md:block"><Table><TableHeader><TableRow>{canEdit && <TableHead>{filtradas.some(c => c.aberta) && <Checkbox aria-label="Selecionar todas as despesas pendentes" checked={filtradas.filter(c => c.aberta).every(c => ids.includes(c.id))} onCheckedChange={v => setIds(v === true ? filtradas.filter(c => c.aberta).map(c => c.id) : [])} />}</TableHead>}<TableHead>Vencimento</TableHead><TableHead>Descrição</TableHead><TableHead>Centro de custo · categoria</TableHead><TableHead>Valor</TableHead><TableHead>Status</TableHead>{canEdit && <TableHead>Ações</TableHead>}</TableRow></TableHeader><TableBody>{linhas.map(d => <TableRow key={d.id}>{canEdit && <TableCell>{selecao(d)}</TableCell>}<TableCell>{vencimento(d)}</TableCell><TableCell>{descricao(d)}</TableCell><TableCell>{centro(d)}</TableCell><TableCell className="data-tech"><SensitiveValue>{fmt(Number(d.valor))}</SensitiveValue></TableCell><TableCell>{status(d)}</TableCell>{canEdit && <TableCell>{acoes(d)}</TableCell>}</TableRow>)}{!linhas.length && <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Nenhuma despesa encontrada.</TableCell></TableRow>}</TableBody></Table></div><div className="md:hidden p-3 space-y-3">{!linhas.length && <p className="text-center text-muted-foreground py-6">Nenhuma despesa encontrada.</p>}{linhas.map(d => <Card key={d.id}><CardContent className="p-4 space-y-3"><div className="flex gap-3 items-start">{selecao(d)}{descricao(d)}</div>{centro(d)}<div className="text-sm">Vencimento: {vencimento(d)}</div><p className="font-medium"><SensitiveValue>{fmt(Number(d.valor))}</SensitiveValue></p>{d.status === 'pago' && <p className="text-xs text-muted-foreground">Forma: {d.forma_pagamento || '—'}</p>}<div className="flex justify-between gap-2 items-center">{status(d)}{acoes(d)}</div></CardContent></Card>)}</div><ContasRodape contas={filtradas} /></CardContent></Card>{canEdit && lote && <BaixaContasDialog tipo="despesa" quantidade={lote.length} pending={baixar.isPending} onClose={() => setLote(null)} onConfirm={async (data, forma) => { await baixar.mutateAsync({ tipo: 'despesa', ids: lote, data, forma }); setLote(null); setIds([]); }} />}{canEdit && grupo && <EncerrarRecorrenciaDialog pending={encerrar.isPending} onClose={() => setGrupo(null)} onConfirm={async data => { await encerrar.mutateAsync({ grupoId: grupo, data }); setGrupo(null); setIds([]); }} />}</>;
 }

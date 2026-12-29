@@ -50,3 +50,6 @@
 - [x] Financeiro Fase 3B: botão único e diálogo com receita/despesa, centros, categorias, parcelas/recorrências e anexos; sem migrations.
 - [x] Atualizar edição de categoria/centro e dados do cliente avulso, preservando lançamentos automáticos e regras de parcelas.
 - [x] Testar geração, validação, gravações, permissões e layout desktop/celular: 93 testes; 11 verificações no navegador com contexto/gravações simulados, anexos/erro/retry e claro/escuro, sem alterar dados reais ou criar contas. Revisão independente sem achados críticos/altos.
+
+- [x] Financeiro Fase 3C: A Receber (Parcelas/Contratos) e A Pagar com chips, badges, busca, revisão e ações mobile; preservar links e módulos protegidos.
+- [x] Conectar baixas múltiplas e encerramento à função existente; 109 testes e oito verificações no navegador com dados simulados (centro, baixa/erro/retry, revisão, recorrência, mobile claro/escuro e link legado), sem migrations ou gravações reais.

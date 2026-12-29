@@ -24,6 +24,10 @@ import { lerFiltrosFinanceiros, salvarFiltrosFinanceiros, periodoFinanceiro, nom
 import ErroCarregamento from '@/features/financeiro/components/ErroCarregamento';
 import TabelaSkeleton from '@/features/financeiro/components/TabelaSkeleton';
 import TabelaReceitas from '@/features/financeiro/components/TabelaReceitas';
+import { Badge } from '@/components/ui/badge';
+import { useParcelasLista } from '@/features/financeiro/hooks/useParcelasLista';
+import { abaFinanceiro, atendeChip, contaParcela, contaDespesa } from '@/features/financeiro/contas';
+import ParcelasReceber from '@/features/financeiro/components/ParcelasReceber';
 import TabelaDespesas from '@/features/financeiro/components/TabelaDespesas';
 import NotasFiscaisTab from '@/features/financeiro/components/NotasFiscaisTab';
 import ExtratoFinanceiro from '@/features/financeiro/components/ExtratoFinanceiro';
@@ -50,7 +54,8 @@ export default function Financeiro() {
   const setFilterObra = (centro: string) => setFiltros(prev => ({ ...prev, centro }));
   const periodo = periodoFinanceiro(filtros.periodo, undefined, filtros.inicio, filtros.fim);
   const periodoValido = !!periodo.inicio && !!periodo.fim && periodo.inicio <= periodo.fim;
-  const [aba, setAba] = useState(() => (searchParams.get('aba') === 'receitas' ? 'receitas' : 'visao'));
+  const [aba, setAba] = useState(() => abaFinanceiro(searchParams.get('aba')));
+  const [modoReceber, setModoReceber] = useState(() => searchParams.get('aba') === 'receitas' || searchParams.get('parcela') ? 'contratos' : 'parcelas');
   const [expandedReceita, setExpandedReceita] = useState<string | null>(() => searchParams.get('receita'));
   const [destaqueParcelaId, setDestaqueParcelaId] = useState<string | null>(() => searchParams.get('parcela'));
   // Obra vinda do link: aplicada só quando a lista de obras estiver carregada.
@@ -80,11 +85,12 @@ export default function Financeiro() {
     const pReceita = searchParams.get('receita');
     const pParcela = searchParams.get('parcela');
     if (!pAba && !pObra && !pReceita && !pParcela) return;
-    if (pAba === 'receitas') setAba('receitas');
+    if (pAba) setAba(abaFinanceiro(pAba));
+    if (pAba === 'receitas' || pParcela) { setAba('receber'); setModoReceber('contratos'); }
     if (pObra) setObraDoLink(pObra);
     if (pReceita) setExpandedReceita(pReceita);
     if (pParcela) setDestaqueParcelaId(pParcela);
-    setSearchParams({}, { replace: true });
+    setSearchParams(prev => { const next = new URLSearchParams(prev); ['aba', 'obra', 'receita', 'parcela'].forEach(k => next.delete(k)); return next; }, { replace: true });
   }, [searchParams, setSearchParams]);
 
   useEffect(() => {
@@ -102,7 +108,11 @@ export default function Financeiro() {
   }, [obrasReady, obraDoLink, obras, filterObra]);
   const scope = { filterObra, obras, obrasReady, enabled: aba !== 'visao' };
   const receitasQuery = useReceitas(scope);
-  const despesasQuery = useDespesas(scope);
+  const despesasQuery = useDespesas({ ...scope, enabled: true });
+  const parcelasListaQuery = useParcelasLista(scope);
+  const parcelasLista = parcelasListaQuery.data ?? [];
+  const vencidasReceber = parcelasLista.map(contaParcela).filter(c => atendeChip(c, 'vencidas', periodo.inicio, periodo.fim)).length;
+  const vencidasPagar = despesasQuery.despesas.map(contaDespesa).filter(c => atendeChip(c, 'vencidas', periodo.inicio, periodo.fim)).length;
   const recebidasQuery = useParcelasRecebidas({ ...scope, enabled: aba === 'extrato' });
   const { anexos } = useAnexosFinanceiro();
   const m = useFinanceiroMutations();
@@ -141,8 +151,8 @@ export default function Financeiro() {
         <Tabs value={aba} onValueChange={setAba}>
           <div className="mb-6 overflow-x-auto"><TabsList className="w-max">
             <TabsTrigger value="visao"><BarChart3 className="h-4 w-4 mr-1" />Visão Geral</TabsTrigger>
-            <TabsTrigger value="receitas">Receitas ({receitas.length})</TabsTrigger>
-            <TabsTrigger value="despesas">Despesas ({despesas.length})</TabsTrigger>
+            <TabsTrigger value="receber">A Receber{vencidasReceber > 0 && <Badge variant="destructive" className="ml-2">{vencidasReceber}</Badge>}</TabsTrigger>
+            <TabsTrigger value="pagar">A Pagar{vencidasPagar > 0 && <Badge variant="destructive" className="ml-2">{vencidasPagar}</Badge>}</TabsTrigger>
             <TabsTrigger value="extrato">Extrato</TabsTrigger>
             <TabsTrigger value="notas">Notas Fiscais</TabsTrigger>
           </TabsList></div>
@@ -172,8 +182,9 @@ export default function Financeiro() {
             )}
           </TabsContent>
 
-          <TabsContent value="receitas">
-            {carregando ? (
+          <TabsContent value="receber">
+            <div className="flex gap-2 mb-4" role="group" aria-label="Visualização A Receber"><Button variant={modoReceber === 'parcelas' ? 'default' : 'outline'} aria-pressed={modoReceber === 'parcelas'} onClick={() => setModoReceber('parcelas')}>Parcelas</Button><Button variant={modoReceber === 'contratos' ? 'default' : 'outline'} aria-pressed={modoReceber === 'contratos'} onClick={() => setModoReceber('contratos')}>Contratos</Button></div>
+            {modoReceber === 'parcelas' ? (parcelasListaQuery.isLoading ? <TabelaSkeleton /> : parcelasListaQuery.isError ? <ErroCarregamento onRetry={() => parcelasListaQuery.refetch()} /> : <ParcelasReceber key={filterObra} parcelas={parcelasLista} inicio={periodo.inicio} fim={periodo.fim} podeEditar={podeEditar} onReceber={setReceberAlvo} />) : carregando ? (
               <TabelaSkeleton />
             ) : (
               <TabelaReceitas
@@ -197,11 +208,13 @@ export default function Financeiro() {
             )}
           </TabsContent>
 
-          <TabsContent value="despesas">
+          <TabsContent value="pagar">
             {carregando ? (
               <TabelaSkeleton />
             ) : (
-              <TabelaDespesas
+              <TabelaDespesas key={filterObra}
+                inicio={periodo.inicio}
+                fim={periodo.fim}
                 despesas={despesas}
                 anexos={anexos}
                 canEdit={podeEditar}
