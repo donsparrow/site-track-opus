@@ -2710,6 +2710,10 @@ export type Database = {
         Returns: number
       }
       excluir_pdf_assinado: { Args: { _id: string }; Returns: undefined }
+      financeiro_visao_geral: {
+        Args: { _centro: string; _fim: string; _inicio: string }
+        Returns: Json
+      }
       fisico_financeiro_obra: {
         Args: { _obra_id: string }
         Returns: {

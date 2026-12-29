@@ -190,6 +190,13 @@
       "when": 1798576260480,
       "tag": "0026_financeiro_defaults_tipos_legados",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798577275839,
+      "tag": "0027_financeiro_visao_geral_seguranca_reabertura",
+      "breakpoints": true
     }
   ]
 }
