@@ -1,0 +1,2 @@
+ALTER TABLE public.receitas ALTER COLUMN categoria_id SET DEFAULT (NULLIF('','')::uuid);
+ALTER TABLE public.despesas ALTER COLUMN categoria_id SET DEFAULT (NULLIF('','')::uuid), ALTER COLUMN status SET DEFAULT NULLIF('','');

@@ -169,6 +169,27 @@
       "when": 1797340912073,
       "tag": "0023_alertas_dispensados",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798576167362,
+      "tag": "0024_financeiro_base_empresa",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798576198851,
+      "tag": "0025_financeiro_defaults_compativeis",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798576260480,
+      "tag": "0026_financeiro_defaults_tipos_legados",
+      "breakpoints": true
     }
   ]
 }

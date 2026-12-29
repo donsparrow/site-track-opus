@@ -522,15 +522,19 @@ export type Database = {
       despesas: {
         Row: {
           anexo: string | null
+          categoria_id: string
           created_at: string
           data: string
+          data_pagamento: string | null
           data_vencimento: string | null
           descricao: string
           empresa_id: string | null
+          fechamento_id: string | null
           forma_pagamento: string | null
           id: string
           manutencao_id: string | null
-          obra_id: string
+          obra_id: string | null
+          status: string
           tipo: string
           tipo_pagamento: string
           updated_at: string
@@ -539,15 +543,19 @@ export type Database = {
         ComputedFields: never
         Insert: {
           anexo?: string | null
+          categoria_id?: string
           created_at?: string
           data?: string
+          data_pagamento?: string | null
           data_vencimento?: string | null
           descricao: string
           empresa_id?: string | null
+          fechamento_id?: string | null
           forma_pagamento?: string | null
           id?: string
           manutencao_id?: string | null
-          obra_id: string
+          obra_id?: string | null
+          status?: string
           tipo?: string
           tipo_pagamento?: string
           updated_at?: string
@@ -555,15 +563,19 @@ export type Database = {
         }
         Update: {
           anexo?: string | null
+          categoria_id?: string
           created_at?: string
           data?: string
+          data_pagamento?: string | null
           data_vencimento?: string | null
           descricao?: string
           empresa_id?: string | null
+          fechamento_id?: string | null
           forma_pagamento?: string | null
           id?: string
           manutencao_id?: string | null
-          obra_id?: string
+          obra_id?: string | null
+          status?: string
           tipo?: string
           tipo_pagamento?: string
           updated_at?: string
@@ -571,10 +583,24 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "despesas_categoria_id_fkey"
+            columns: ["categoria_id"]
+            isOneToOne: false
+            referencedRelation: "financeiro_categorias"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "despesas_empresa_id_fkey"
             columns: ["empresa_id"]
             isOneToOne: false
             referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "despesas_fechamento_id_fkey"
+            columns: ["fechamento_id"]
+            isOneToOne: false
+            referencedRelation: "funcionario_fechamentos"
             referencedColumns: ["id"]
           },
           {
@@ -1146,6 +1172,57 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "financeiro_anexos_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financeiro_categorias: {
+        Row: {
+          ativo: boolean
+          codigo: string
+          created_at: string
+          empresa_id: string
+          grupo: string
+          id: string
+          nome: string
+          ordem: number
+          sistema: boolean
+          tipo: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          codigo: string
+          created_at?: string
+          empresa_id: string
+          grupo: string
+          id?: string
+          nome: string
+          ordem?: number
+          sistema?: boolean
+          tipo: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          codigo?: string
+          created_at?: string
+          empresa_id?: string
+          grupo?: string
+          id?: string
+          nome?: string
+          ordem?: number
+          sistema?: boolean
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financeiro_categorias_empresa_id_fkey"
             columns: ["empresa_id"]
             isOneToOne: false
             referencedRelation: "empresas"
@@ -1976,14 +2053,17 @@ export type Database = {
       receitas: {
         Row: {
           anexo: string | null
+          categoria_id: string
           chave_envio: string | null
+          cliente_documento: string | null
+          cliente_nome: string | null
           created_at: string
           descricao: string
           empresa_id: string | null
           forma_pagamento: string
           id: string
           numero_parcelas: number | null
-          obra_id: string
+          obra_id: string | null
           observacoes: string | null
           updated_at: string
           valor_total: number
@@ -1991,33 +2071,46 @@ export type Database = {
         ComputedFields: never
         Insert: {
           anexo?: string | null
+          categoria_id?: string
           chave_envio?: string | null
+          cliente_documento?: string | null
+          cliente_nome?: string | null
           created_at?: string
           descricao: string
           empresa_id?: string | null
           forma_pagamento?: string
           id?: string
           numero_parcelas?: number | null
-          obra_id: string
+          obra_id?: string | null
           observacoes?: string | null
           updated_at?: string
           valor_total?: number
         }
         Update: {
           anexo?: string | null
+          categoria_id?: string
           chave_envio?: string | null
+          cliente_documento?: string | null
+          cliente_nome?: string | null
           created_at?: string
           descricao?: string
           empresa_id?: string | null
           forma_pagamento?: string
           id?: string
           numero_parcelas?: number | null
-          obra_id?: string
+          obra_id?: string | null
           observacoes?: string | null
           updated_at?: string
           valor_total?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "receitas_categoria_id_fkey"
+            columns: ["categoria_id"]
+            isOneToOne: false
+            referencedRelation: "financeiro_categorias"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "receitas_empresa_id_fkey"
             columns: ["empresa_id"]
@@ -2599,7 +2692,10 @@ export type Database = {
       }
       criar_receita_com_parcelas: {
         Args: {
+          _categoria_id?: string
           _chave_envio?: string
+          _cliente_documento?: string
+          _cliente_nome?: string
           _descricao: string
           _forma_pagamento: string
           _obra_id: string
@@ -2685,6 +2781,10 @@ export type Database = {
           numero: number
           relatorio_id: string
         }[]
+      }
+      seed_financeiro_categorias: {
+        Args: { _empresa_id: string }
+        Returns: undefined
       }
       set_default_permissions: {
         Args: { _role: string; _user_id: string }
