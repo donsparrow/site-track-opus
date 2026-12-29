@@ -13,14 +13,13 @@ import { useDespesas } from '@/features/financeiro/hooks/useDespesas';
 import { usePagamentoDespesa } from '@/features/financeiro/hooks/usePagamentoDespesa';
 import PagarDespesaDialog from '@/features/financeiro/components/PagarDespesaDialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { useParcelasRecebidas } from '@/features/financeiro/hooks/useParcelas';
 import { useAnexosFinanceiro } from '@/features/financeiro/hooks/useAnexosFinanceiro';
 import { useFinanceiroMutations } from '@/features/financeiro/hooks/useFinanceiroMutations';
 import { gerarRelatorioNotas } from '@/features/financeiro/relatorioNotas';
 import { downloadAnexo } from '@/features/financeiro/anexoDownload';
 
 import BarraFiltrosFinanceiro from '@/features/financeiro/components/BarraFiltrosFinanceiro';
-import { lerFiltrosFinanceiros, salvarFiltrosFinanceiros, periodoFinanceiro, nomeCentro } from '@/features/financeiro/filtros';
+import { lerFiltrosFinanceiros, salvarFiltrosFinanceiros, periodoFinanceiro } from '@/features/financeiro/filtros';
 import ErroCarregamento from '@/features/financeiro/components/ErroCarregamento';
 import TabelaSkeleton from '@/features/financeiro/components/TabelaSkeleton';
 import TabelaReceitas from '@/features/financeiro/components/TabelaReceitas';
@@ -30,7 +29,6 @@ import { abaFinanceiro, atendeChip, contaParcela, contaDespesa } from '@/feature
 import ParcelasReceber from '@/features/financeiro/components/ParcelasReceber';
 import TabelaDespesas from '@/features/financeiro/components/TabelaDespesas';
 import NotasFiscaisTab from '@/features/financeiro/components/NotasFiscaisTab';
-import ExtratoFinanceiro from '@/features/financeiro/components/ExtratoFinanceiro';
 import NovoLancamentoDialog from '@/features/financeiro/components/NovoLancamentoDialog';
 import AnexoUploadDialog from '@/features/financeiro/components/AnexoUploadDialog';
 import EditarReceitaDialog from '@/features/financeiro/components/EditarReceitaDialog';
@@ -41,6 +39,9 @@ import SaldoParcelaDialog from '@/features/financeiro/components/SaldoParcelaDia
 import ConfirmarExclusaoDialog from '@/features/financeiro/components/ConfirmarExclusaoDialog';
 import type { DespesaComObra, Parcela, ReceitaComObra, TipoRegistroAnexo } from '@/features/financeiro/types';
 
+const FluxoCaixaFinanceiro = lazy(() => import('@/features/financeiro/components/FluxoCaixaFinanceiro'));
+const DreGerencial = lazy(() => import('@/features/financeiro/components/DreGerencial'));
+const RentabilidadeObras = lazy(() => import('@/features/financeiro/components/RentabilidadeObras'));
 const VisaoGeralFinanceiro = lazy(() => import('@/features/financeiro/components/VisaoGeralFinanceiro'));
 
 export default function Financeiro() {
@@ -95,7 +96,7 @@ export default function Financeiro() {
 
   useEffect(() => {
     if (!obraDoLink || !obrasReady) return;
-    if (obras.some((o) => o.id === obraDoLink)) setFilterObra(obraDoLink);
+    if (obraDoLink === 'administrativo' || obras.some((o) => o.id === obraDoLink)) setFilterObra(obraDoLink);
     setObraDoLink(null);
   }, [obraDoLink, obrasReady, obras]);
   useEffect(() => {
@@ -111,9 +112,13 @@ export default function Financeiro() {
   const despesasQuery = useDespesas({ ...scope, enabled: true });
   const parcelasListaQuery = useParcelasLista(scope);
   const parcelasLista = parcelasListaQuery.data ?? [];
+  useEffect(() => {
+    if (!destaqueParcelaId) return;
+    const parcela = parcelasLista.find(p => p.id === destaqueParcelaId);
+    if (parcela) setExpandedReceita(parcela.receita_id);
+  }, [destaqueParcelaId, parcelasListaQuery.data]);
   const vencidasReceber = parcelasLista.map(contaParcela).filter(c => atendeChip(c, 'vencidas', periodo.inicio, periodo.fim)).length;
   const vencidasPagar = despesasQuery.despesas.map(contaDespesa).filter(c => atendeChip(c, 'vencidas', periodo.inicio, periodo.fim)).length;
-  const recebidasQuery = useParcelasRecebidas({ ...scope, enabled: aba === 'extrato' });
   const { anexos } = useAnexosFinanceiro();
   const m = useFinanceiroMutations();
 
@@ -128,13 +133,16 @@ export default function Financeiro() {
     gerarRelatorioNotas(documentos, rs, ds);
   };
 
-  const carregando = obrasLoading || receitasQuery.isLoading || despesasQuery.isLoading || (aba === 'extrato' && recebidasQuery.isLoading);
-  const erro = aba !== 'visao' && (receitasQuery.isError || despesasQuery.isError || (aba === 'extrato' && recebidasQuery.isError));
+  const carregando = obrasLoading || receitasQuery.isLoading || despesasQuery.isLoading;
+  const erro = ['receber', 'pagar', 'notas'].includes(aba) && (receitasQuery.isError || despesasQuery.isError);
 
-  const recarregar = () => { receitasQuery.refetch(); despesasQuery.refetch(); if (aba === 'extrato') recebidasQuery.refetch(); };
+  const recarregar = () => { receitasQuery.refetch(); despesasQuery.refetch(); };
+
+  const centroNome = filterObra === 'todos' ? 'Todos os centros' : filterObra === 'administrativo' ? 'J&A Administrativo' : obras.find(o => o.id === filterObra)?.nome ?? 'Obra';
+  if (!isAdmin) return <p role="alert">Sem permissão para acessar o Financeiro.</p>;
 
   return (
-    <div>
+    <div className="min-w-0">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
         <h1 className="text-2xl md:text-3xl font-display font-bold">Financeiro</h1>
         <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={exportarNotas}>
@@ -153,7 +161,9 @@ export default function Financeiro() {
             <TabsTrigger value="visao"><BarChart3 className="h-4 w-4 mr-1" />Visão Geral</TabsTrigger>
             <TabsTrigger value="receber">A Receber{vencidasReceber > 0 && <Badge variant="destructive" className="ml-2">{vencidasReceber}</Badge>}</TabsTrigger>
             <TabsTrigger value="pagar">A Pagar{vencidasPagar > 0 && <Badge variant="destructive" className="ml-2">{vencidasPagar}</Badge>}</TabsTrigger>
-            <TabsTrigger value="extrato">Extrato</TabsTrigger>
+            <TabsTrigger value="fluxo">Fluxo de Caixa</TabsTrigger>
+            {isAdmin && <TabsTrigger value="dre">DRE Gerencial</TabsTrigger>}
+            {isAdmin && <TabsTrigger value="rentabilidade">Rentabilidade por Obra</TabsTrigger>}
             <TabsTrigger value="notas">Notas Fiscais</TabsTrigger>
           </TabsList></div>
 
@@ -161,26 +171,15 @@ export default function Financeiro() {
             {periodoValido && <Suspense fallback={<TabelaSkeleton />}><VisaoGeralFinanceiro inicio={periodo.inicio} fim={periodo.fim} centro={filterObra} /></Suspense>}
           </TabsContent>
 
-          <TabsContent value="extrato">
-            {carregando ? (
-              <TabelaSkeleton />
-            ) : (
-              <ExtratoFinanceiro
-                dataInicio={periodo.inicio}
-                dataFim={periodo.fim}
-                parcelasRecebidas={recebidasQuery.parcelasRecebidas}
-                despesas={despesas.map((d) => ({
-                  id: d.id,
-                  valor: Number(d.valor),
-                  data: d.data,
-                  status: d.status,
-                  data_pagamento: d.data_pagamento,
-                  descricao: d.descricao,
-                  obra_nome: nomeCentro(d.obra_id, d.obras?.nome),
-                }))}
-              />
-            )}
+          <TabsContent value="fluxo">
+            {periodoValido && <Suspense fallback={<TabelaSkeleton />}><FluxoCaixaFinanceiro inicio={periodo.inicio} fim={periodo.fim} centro={filterObra} centroNome={centroNome} /></Suspense>}
           </TabsContent>
+          {isAdmin && <TabsContent value="dre">
+            {periodoValido && <Suspense fallback={<TabelaSkeleton />}><DreGerencial fim={periodo.fim} centro={filterObra} centroNome={centroNome} /></Suspense>}
+          </TabsContent>}
+          {isAdmin && <TabsContent value="rentabilidade">
+            {periodoValido && <Suspense fallback={<TabelaSkeleton />}><RentabilidadeObras centro={filterObra} onVerLancamentos={id => { setFilterObra(id); setAba('pagar'); }} /></Suspense>}
+          </TabsContent>}
 
           <TabsContent value="receber">
             <div className="flex gap-2 mb-4" role="group" aria-label="Visualização A Receber"><Button variant={modoReceber === 'parcelas' ? 'default' : 'outline'} aria-pressed={modoReceber === 'parcelas'} onClick={() => setModoReceber('parcelas')}>Parcelas</Button><Button variant={modoReceber === 'contratos' ? 'default' : 'outline'} aria-pressed={modoReceber === 'contratos'} onClick={() => setModoReceber('contratos')}>Contratos</Button></div>

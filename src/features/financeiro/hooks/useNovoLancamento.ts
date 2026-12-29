@@ -36,7 +36,7 @@ export function useNovoLancamento() {
   }, onSuccess: ({ quantidade, centroNome, anexoFalhou, tipo }) => {
     toast.success(`${quantidade} lançamento(s) criado(s) em ${centroNome}`);
     if (anexoFalhou) toast.warning(`${tipo === 'receita' ? 'Receita' : 'Despesa'} salva, mas o anexo não foi enviado. Abra o registro e anexe novamente.`);
-    [financeiroPrefixes.receitas, financeiroPrefixes.despesas, financeiroPrefixes.parcelas, financeiroPrefixes.parcelasRecebidas, financeiroPrefixes.visaoGeral, financeiroPrefixes.anexos, ['parcelas-em-aberto-financeiro']].forEach(queryKey => { void qc.invalidateQueries({ queryKey }); });
+    [financeiroPrefixes.receitas, financeiroPrefixes.despesas, financeiroPrefixes.parcelas, financeiroPrefixes.parcelasRecebidas, financeiroPrefixes.visaoGeral, financeiroPrefixes.relatorios, financeiroPrefixes.anexos, ['parcelas-em-aberto-financeiro']].forEach(queryKey => { void qc.invalidateQueries({ queryKey }); });
     void qc.invalidateQueries({ queryKey: queryKeys.dashboard(user?.id ?? '', role) });
   }, onError: (error: { message?: string }) => toast.error(error.message || 'Não foi possível salvar. Verifique a conexão e tente novamente.') });
 }

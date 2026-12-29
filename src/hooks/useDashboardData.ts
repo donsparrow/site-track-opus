@@ -5,6 +5,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useObrasFiltered } from '@/hooks/useObrasFiltered';
 import { queryKeys } from '@/lib/queryKeys';
 import { hojeLocal } from '@/lib/dataLocal';
+import { parcelaAvulsaDashboard } from '@/features/financeiro/dashboardAvulsos';
+import { podeAcessarFinanceiro } from '@/features/financeiro/filtros';
 
 export interface ObraResumo {
   id: string;
@@ -46,6 +48,7 @@ export interface ParcelaItem {
 export function rotaParcelaFinanceiro(p: ParcelaItem): string {
   const params = new URLSearchParams({ aba: 'receitas' });
   if (p.obra_id) params.set('obra', p.obra_id);
+  else if (p.obra_id === null) params.set('obra', 'administrativo');
   if (p.receita_id) params.set('receita', p.receita_id);
   params.set('parcela', p.id);
   return `/financeiro?${params.toString()}`;
@@ -58,7 +61,7 @@ export interface DespesaItem {
   tipo: string;
   data: string;
   data_vencimento?: string | null;
-  obra_id: string;
+  obra_id: string | null;
 }
 
 export interface DiarioItem {
@@ -102,6 +105,10 @@ const EMPTY_DATA: DashboardQueryData = {
 };
 
 export interface DashboardData {
+  avulsosLoading: boolean;
+  avulsosError: boolean;
+  parcelasAtencao: ParcelaItem[];
+  despesasContasPagar: DespesaItem[];
   loading: boolean;
   obras: ObraResumo[];
   despesas: DespesaItem[];
@@ -121,11 +128,41 @@ export interface DashboardData {
 }
 
 export function useDashboardData(): DashboardData {
-  const { user, role } = useAuth();
+  const { user, role, empresaId } = useAuth();
   const queryClient = useQueryClient();
   const { filterObras, loading: obrasFilterLoading } = useObrasFiltered();
 
   const dashboardKey = queryKeys.dashboard(user?.id ?? '', role);
+  // Consulta independente: avulsos alimentam apenas atenção/contador e Contas a Pagar.
+  const avulsos = useQuery({
+    queryKey: [...dashboardKey, 'avulsos', empresaId],
+    enabled: !!user && !!empresaId && podeAcessarFinanceiro(role),
+    queryFn: async () => {
+      const lerParcelas = async () => {
+        const rows: ParcelaItem[] = []; let offset = 0;
+        while (true) {
+          const {data,error} = await supabase.from('parcelas')
+            .select('id, valor, status, data_vencimento, data_recebimento, receita_id, numero_parcela, receitas!inner(cliente_nome, numero_parcelas, obra_id, empresa_id)')
+            .eq('empresa_id',empresaId).eq('receitas.empresa_id',empresaId).is('receitas.obra_id',null)
+            .is('data_recebimento',null).lt('data_vencimento',hojeLocal()).order('id').range(offset,offset+499);
+          if(error) throw error; if(!data?.length) break;
+          rows.push(...data.map(parcelaAvulsaDashboard)); offset += data.length;
+        }
+        return rows;
+      };
+      const lerDespesas = async () => {
+        const rows: DespesaItem[] = []; let offset = 0;
+        while (true) {
+          const {data,error} = await supabase.from('despesas').select('id, valor, tipo, data, data_vencimento, obra_id, status')
+            .eq('empresa_id',empresaId).is('obra_id',null).eq('status','pendente').order('id').range(offset,offset+499);
+          if(error) throw error; if(!data?.length) break;
+          rows.push(...data.map(d=>({...d,valor:Number(d.valor)}))); offset += data.length;
+        }
+        return rows;
+      };
+      const [parcelas,despesas] = await Promise.all([lerParcelas(),lerDespesas()]); return {parcelas,despesas};
+    },
+  });
 
   const { data, isLoading } = useQuery({
     queryKey: dashboardKey,
@@ -254,7 +291,7 @@ export function useDashboardData(): DashboardData {
 
       const desp: DespesaItem[] = allDespesas.map(d => ({
         id: d.id, valor: Number(d.valor), tipo: d.tipo, data: d.data,
-        data_vencimento: d.data_vencimento, obra_id: d.obra_id,
+        data_vencimento: d.data_vencimento, obra_id: d.obra_id, status: d.status,
       }));
 
       return {
@@ -286,13 +323,17 @@ export function useDashboardData(): DashboardData {
 
   return {
     loading: obrasFilterLoading || isLoading,
+    avulsosLoading: podeAcessarFinanceiro(role) && avulsos.isLoading,
+    avulsosError: podeAcessarFinanceiro(role) && avulsos.isError,
+    parcelasAtencao: [...d.parcelas, ...(podeAcessarFinanceiro(role) ? avulsos.data?.parcelas ?? [] : [])],
+    despesasContasPagar: [...d.despesas, ...(podeAcessarFinanceiro(role) ? avulsos.data?.despesas ?? [] : [])],
     obras: d.obras,
     despesas: d.despesas,
     parcelas: d.parcelas,
     ferramentas: d.ferramentas,
     diarios: d.diarios,
     atividades: d.atividades,
-    totals: { totalContratos, totalRecebido, totalGastos, parcelasAtrasadas: d.parcelasAtrasadas },
+    totals: { totalContratos, totalRecebido, totalGastos, parcelasAtrasadas: d.parcelasAtrasadas + (podeAcessarFinanceiro(role) ? avulsos.data?.parcelas.length ?? 0 : 0) },
     despesasPorTipo: d.despesasPorTipo,
     evolucaoMensal: d.evolucaoMensal,
     refresh,

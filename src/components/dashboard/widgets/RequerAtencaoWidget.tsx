@@ -47,13 +47,13 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 const ddmm = (s: string) => `${s.slice(8, 10)}/${s.slice(5, 7)}`;
 
 export default function RequerAtencaoWidget() {
-  const { obras, atividades, parcelas, diarios, ferramentas, loading } = useDashboardData();
+  const { obras, atividades, parcelasAtencao: parcelas, diarios, ferramentas, loading, avulsosLoading, avulsosError, refresh } = useDashboardData();
   const navigate = useNavigate();
   const { estaOculto, registro, adiar, dispensar, reativar, isLoading: ocultosLoading } = useAlertasDispensados();
   const [todosAberto, setTodosAberto] = useState(false);
   const [ocultosAberto, setOcultosAberto] = useState(false);
 
-  if (loading || ocultosLoading) {
+  if (loading || ocultosLoading || avulsosLoading) {
     return (
       <Card className="h-full shadow-sm">
         <CardContent className="p-4 space-y-3">
@@ -66,6 +66,7 @@ export default function RequerAtencaoWidget() {
     );
   }
 
+  if (avulsosError) return <Card><CardContent className="p-4 space-y-3"><p className="text-sm text-muted-foreground">Não foi possível conferir os alertas administrativos.</p><Button variant="outline" onClick={refresh}>Tentar novamente</Button></CardContent></Card>;
   const hoje = iso(new Date());
   const alertas: Alerta[] = [];
 

@@ -56,3 +56,8 @@
 
 - [x] Financeiro Fase 4A: criar DRE, rentabilidade de obras e fluxo de caixa via migration e tipos; preservar dados, RLS, triggers e funções anteriores.
 - [x] Conferir cálculos e isolamento: 22 testes isolados passaram; hashes de dados, políticas e funções anteriores idênticos; três funções presentes com STABLE/SECURITY INVOKER e execute exclusivo authenticated. Revisão independente sem críticos/altos. Consulta admin real indisponível: sessão própria não encontrada; nenhuma conta criada.
+
+- [x] Financeiro Fase 4B: Fluxo de Caixa, DRE e Rentabilidade pelas funções existentes, com exportações e acesso exclusivo.
+- [x] Incluir alertas avulsos da empresa e conferir link administrativo, sem mudar os demais widgets.
+- [x] Testar cálculos, permissões, exportações e telas desktop/celular: 145 testes e sete fluxos no navegador aprovados; PDF e Excel baixados e inspecionados, sem contas temporárias ou gravações reais.
+- [ ] Conferir Fase 4B com conta e dados reais (aguarda sessão autorizada; testes desta etapa usaram dados simulados).

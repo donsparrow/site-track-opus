@@ -296,15 +296,16 @@ export function ContasReceberWidget() {
 }
 
 export function ContasPagarWidget() {
-  const { despesas, loading } = useDashboardData();
+  const { despesasContasPagar: despesas, loading, avulsosLoading, avulsosError, refresh } = useDashboardData();
   const today = hojeLocal();
   const { total, quantidade, vencidas } = contasPagar(despesas, today);
+  if (avulsosError) return <Card><CardContent className="p-4 space-y-2"><p className="text-sm">Contas a Pagar: não foi possível conferir os lançamentos administrativos.</p><button type="button" className="text-sm underline" onClick={refresh}>Tentar novamente</button></CardContent></Card>;
   return (
     <KpiCard
       label="Contas a Pagar"
       value={<SensitiveValue>{fmt(total)}</SensitiveValue>}
       Icon={Clock}
-      loading={loading}
+      loading={loading || avulsosLoading}
       badge={`${quantidade} pendentes${vencidas ? ` (${vencidas} vencidas)` : ''}`}
       badgeTone="neutral"
     />

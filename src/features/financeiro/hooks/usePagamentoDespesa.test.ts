@@ -38,5 +38,6 @@ it('pagar e desfazer invalidam a Visão Geral, despesas do Financeiro e Dashboar
  expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ['despesas'] });
  expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ['dashboard'] });
  expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ['financeiro-visao-geral'] });
- expect(mocks.invalidate).toHaveBeenCalledTimes(6);
+ expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ['financeiro-relatorios'] });
+ expect(mocks.invalidate).toHaveBeenCalledTimes(8);
 });

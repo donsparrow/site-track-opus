@@ -62,7 +62,7 @@ export function useFinanceiroMutations() {
     invalidate([
       ['dashboard'],
       ['parcelas-em-aberto-financeiro'],
-      financeiroPrefixes.visaoGeral,
+      financeiroPrefixes.visaoGeral, financeiroPrefixes.relatorios,
       financeiroPrefixes.receitas,
       financeiroPrefixes.despesas,
       financeiroPrefixes.parcelas,

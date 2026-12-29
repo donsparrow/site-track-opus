@@ -1,6 +1,7 @@
 /** Query keys hierárquicas do módulo Financeiro. */
 export const financeiroKeys = {
   all: ['financeiro'] as const,
+  relatorio: (userId: string, role: string | null, empresaId: string | null, tipo: string, ...filtros: (string | number | boolean)[]) => ['financeiro-relatorios', userId, role, empresaId, tipo, ...filtros] as const,
   categorias: (userId: string, role: string | null, empresaId: string | null) => ['financeiro-categorias', userId, role, empresaId] as const,
   visaoGeral: (userId: string, role: string | null, inicio: string, fim: string, centro: string) =>
     ['financeiro-visao-geral', userId, role, inicio, fim, centro] as const,
@@ -21,6 +22,7 @@ export const financeiroKeys = {
 
 /** Prefixos usados para invalidação ampla após mutações. */
 export const financeiroPrefixes = {
+  relatorios: ['financeiro-relatorios'] as const,
   visaoGeral: ['financeiro-visao-geral'] as const,
   receitas: ['receitas'] as const,
   despesas: ['despesas'] as const,

@@ -13,7 +13,7 @@ export function validarBaixa(tipo: 'receita' | 'despesa', ids: string[], data: s
 }
 export function useBaixaContas() {
   const qc = useQueryClient(); const { podeEditar } = useAcoesModulo('financeiro');
-  const invalidar = () => Promise.all([financeiroPrefixes.parcelas, financeiroPrefixes.parcelasRecebidas, financeiroPrefixes.receitas, financeiroPrefixes.despesas, financeiroPrefixes.visaoGeral, ['dashboard'], ['parcelas-em-aberto-financeiro']].map(queryKey => qc.invalidateQueries({ queryKey })));
+  const invalidar = () => Promise.all([financeiroPrefixes.parcelas, financeiroPrefixes.parcelasRecebidas, financeiroPrefixes.receitas, financeiroPrefixes.despesas, financeiroPrefixes.visaoGeral, financeiroPrefixes.relatorios, ['dashboard'], ['parcelas-em-aberto-financeiro']].map(queryKey => qc.invalidateQueries({ queryKey })));
   const baixar = useMutation({ mutationFn: async (input: { tipo: 'receita' | 'despesa'; ids: string[]; data: string; forma: string }) => {
     if (!podeEditar) throw new Error('Sem permissão para editar o Financeiro.');
     const values = validarBaixa(input.tipo, input.ids, input.data, input.forma);
