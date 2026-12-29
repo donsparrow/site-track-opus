@@ -12,10 +12,12 @@ interface Props {
   valorTotal: number;
   pending: boolean;
   onOpenChange: (open: boolean) => void;
+  podeReduzir: boolean;
+  onReduzir: (soma: number) => void;
   onCriar: (values: { valor: number; data_vencimento: string; numero_parcela: number; quantidade: number }) => void;
 }
 
-export default function SaldoParcelaDialog({ receitaId, valorTotal, pending, onOpenChange, onCriar }: Props) {
+export default function SaldoParcelaDialog({ receitaId, valorTotal, pending, onOpenChange, onCriar, podeReduzir, onReduzir }: Props) {
   const { parcelas, isFetching } = useParcelas(receitaId);
   const saldo = saldoNaoParcelado(valorTotal, parcelas.map((p) => Number(p.valor)));
   const [valor, setValor] = useState('');
@@ -51,6 +53,7 @@ export default function SaldoParcelaDialog({ receitaId, valorTotal, pending, onO
             <Label>Vencimento</Label>
             <Input type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />
           </div>
+          {podeReduzir && saldo > TOLERANCIA && <Button variant="outline" className="w-full" disabled={pending || isFetching} onClick={() => onReduzir(parcelas.reduce((s, p) => s + Number(p.valor), 0))}>Reduzir o total para {fmt(parcelas.reduce((s, p) => s + Number(p.valor), 0))}</Button>}
           <div className="flex gap-2">
             <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>Agora não</Button>
             <Button

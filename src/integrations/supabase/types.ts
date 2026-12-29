@@ -2685,6 +2685,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ajustar_total_receita_ao_parcelado: {
+        Args: { _receita_id: string }
+        Returns: number
+      }
       assinar_relatorio_cliente: {
         Args: {
           _assinatura_url: string

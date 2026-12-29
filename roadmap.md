@@ -71,3 +71,6 @@
 - [x] Edição direta de recebível único com função transacional e preservação das travas.
 - [x] Menu e edição normal das múltiplas parcelas, com abertura do contrato e confirmação de recebidas.
 - [x] 22 testes e seis cenários no navegador aprovados, incluindo celular; revisão sem críticos/altos. Sem gravações reais.
+
+- [x] Unificar edição de parcelas em Contratos/Parcelas e oferecer redução confirmada do total nos dois avisos de saldo.
+- [x] 42 testes e seis cenários no navegador aprovados; função invoker e acesso confirmado, revisão sem críticos/altos. Sem alterações em lançamentos reais; uso com conta real não verificado.

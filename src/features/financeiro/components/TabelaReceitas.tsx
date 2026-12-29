@@ -8,6 +8,7 @@ import { Check, ChevronDown, ChevronRight, Pencil, Trash2, Upload } from 'lucide
 import type { AnexoPreviewTarget } from '@/components/AnexoPreviewDialog';
 import AnexosInline from './AnexosInline';
 import { fmt, fmtData, saldoReceita, statusParcela } from '../utils';
+import { formaPagamentoContrato } from '../edicaoParcela';
 import { TOLERANCIA } from '../parcelasCalc';
 import { useParcelas } from '../hooks/useParcelas';
 import type { FinanceiroAnexo, Parcela, ReceitaComObra } from '../types';
@@ -27,6 +28,7 @@ interface Props {
   onEditarParcela: (p: Parcela) => void;
   onExcluirParcela: (p: Parcela) => void;
   onReceberParcela: (p: Parcela) => void;
+  onReduzirTotal: (r: ReceitaComObra) => void;
   onCriarParcelaSaldo: (receitaId: string) => void;
   onAnexar: (registroId: string) => void;
   onPreviewAnexo: (target: AnexoPreviewTarget) => void;
@@ -35,7 +37,7 @@ interface Props {
 export default function TabelaReceitas({
   receitas, anexos, canEdit, canCreate = canEdit, isAdmin, expandedReceita, destaqueParcelaId, onToggleReceita,
   onEditarReceita, onExcluirReceita, onEditarParcela, onExcluirParcela, onReceberParcela,
-  onCriarParcelaSaldo, onAnexar, onPreviewAnexo,
+  onReduzirTotal, onCriarParcelaSaldo, onAnexar, onPreviewAnexo,
 }: Props) {
   const { parcelas } = useParcelas(expandedReceita);
 
@@ -85,9 +87,10 @@ export default function TabelaReceitas({
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 mb-3 text-sm">
         <span>Esta receita tem {fmt(saldo)} sem parcela.</span>
-        {canCreate && (
-          <Button size="sm" variant="outline" onClick={() => onCriarParcelaSaldo(r.id)}>Criar parcela com o saldo</Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {canCreate && <Button size="sm" variant="outline" onClick={() => onCriarParcelaSaldo(r.id)}>Criar parcela com o saldo</Button>}
+          {canEdit && <Button size="sm" variant="outline" onClick={() => onReduzirTotal(r)}>Reduzir o total para {fmt((r.parcelas ?? []).reduce((s, p) => s + Number(p.valor), 0))}</Button>}
+        </div>
       </div>
     );
   };
@@ -174,7 +177,7 @@ export default function TabelaReceitas({
                     </TableCell>
                     <TableCell>{nomeCentro(r.obra_id, r.obras?.nome)}{r.obra_id === null && r.cliente_nome && <p className="text-xs text-muted-foreground">{r.cliente_nome}</p>}</TableCell>
                     <TableCell className="data-tech text-success font-medium">{fmt(Number(r.valor_total))}</TableCell>
-                    <TableCell className="capitalize">{r.forma_pagamento}</TableCell>
+                    <TableCell className="first-letter:uppercase">{formaPagamentoContrato(r.forma_pagamento)}</TableCell>
                     <TableCell className="data-tech">{r.numero_parcelas}x</TableCell>
                     <TableCell>
                       {renderAttachments(r)}
@@ -210,7 +213,7 @@ export default function TabelaReceitas({
                                   <TableCell className="data-tech">{fmt(Number(p.valor))}</TableCell>
                                   <TableCell className="data-tech">{fmtData(p.data_vencimento)}</TableCell>
                                   <TableCell className="data-tech">{fmtData(p.data_recebimento)}</TableCell>
-                                  <TableCell className="capitalize">{p.forma_pagamento || '—'}</TableCell>
+                                  <TableCell className="capitalize">{formaPagamentoContrato(p.forma_pagamento) || '—'}</TableCell>
                                   <TableCell>
                                     {st === 'recebido' && <Badge className="bg-success text-success-foreground">Recebido</Badge>}
                                     {st === 'atrasado' && <Badge variant="destructive">Atrasado</Badge>}
@@ -246,14 +249,14 @@ export default function TabelaReceitas({
  {receitas.map((r) => (
  <Card key={r.id}><CardContent className="p-4 space-y-3">
  <h3 className="font-semibold break-words">{r.descricao}</h3>{renderSaldoBadge(r)}
- <div className="space-y-1 text-sm break-words"><p>Obra: {nomeCentro(r.obra_id, r.obras?.nome)}</p>{r.obra_id === null && r.cliente_nome && <p>Cliente: {r.cliente_nome}</p>}<p className="text-success font-medium">Valor: {fmt(Number(r.valor_total))}</p><p className="capitalize">{r.forma_pagamento} · {r.numero_parcelas}x</p></div>
+ <div className="space-y-1 text-sm break-words"><p>Obra: {nomeCentro(r.obra_id, r.obras?.nome)}</p>{r.obra_id === null && r.cliente_nome && <p>Cliente: {r.cliente_nome}</p>}<p className="text-success font-medium">Valor: {fmt(Number(r.valor_total))}</p><p className="first-letter:uppercase">{formaPagamentoContrato(r.forma_pagamento)} · {r.numero_parcelas}x</p></div>
  {renderAttachments(r)}{canEdit && renderActions(r)}
 <Button variant="outline" size="sm" aria-expanded={expandedReceita === r.id} onClick={() => onToggleReceita(r.id)}>{expandedReceita === r.id ? 'Ocultar parcelas' : 'Ver parcelas'}</Button>{expandedReceita === r.id && <div className="space-y-2">{renderSaldoAviso(r)}
 {parcelas.map(p => <Card key={p.id} data-parcela-id={p.id} className={`transition-all duration-500 ${classeDestaque(p.id)}`}><CardContent className="p-3 space-y-2">
 <h4 className="font-medium">Parcela {p.numero_parcela} — {fmt(Number(p.valor))}</h4>
 <p className="text-sm">Vencimento: {fmtData(p.data_vencimento)}</p>
 <p className="text-sm">Recebimento: {fmtData(p.data_recebimento)}</p>
-<p className="text-sm capitalize">{p.forma_pagamento || '—'} · {statusParcela(p)}</p>
+<p className="text-sm capitalize">{formaPagamentoContrato(p.forma_pagamento) || '—'} · {statusParcela(p)}</p>
 {canEdit && renderParcelaActions(p)}
 </CardContent></Card>)}
 </div>}

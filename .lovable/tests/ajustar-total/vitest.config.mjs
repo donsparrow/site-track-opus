@@ -1,0 +1,1 @@
+export default {resolve:{alias:{'@':'/dev-server/src'}},test:{environment:'node',include:['.lovable/tests/ajustar-total/*.test.ts','.lovable/tests/editar-recebivel/*.test.ts','src/features/financeiro/hooks/useFinanceiroMutations.test.ts','src/features/financeiro/edicaoParcela.test.ts'],testTimeout:20000,hookTimeout:20000}};

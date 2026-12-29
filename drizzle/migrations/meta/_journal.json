@@ -225,6 +225,13 @@
       "when": 1798587685074,
       "tag": "0031_editar_receita_parcela_unica",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798588515668,
+      "tag": "0032_ajustar_total_receita_ao_parcelado",
+      "breakpoints": true
     }
   ]
 }
