@@ -37,4 +37,4 @@
 - [x] Financeiro Fase 2A: agregação por período/centro, acesso exclusivo a Diretor/Admin Geral, reabertura sem duplicação e coerência na edição; sem alterar telas ou lançamentos existentes.
 - [x] Testar cálculos e segurança em banco isolado (17 testes), confirmar funções preservadas e listar políticas finais.
 - [ ] Executar a consulta protegida da visão geral no banco real (aguarda sessão autorizada de Diretor/Admin Geral; a consulta de inspeção não pode executar essa função).
-- [ ] Remover a consulta direta a despesas na confirmação da manutenção por funcionário (aguarda autorização para a exceção à proibição de editar src; revisão identificou falha após a manutenção ser salva).
+- [x] Remover a consulta direta a despesas na confirmação da manutenção por funcionário; vínculo confirmado pela manutenção. Quatro testes aprovados e fluxo conferido como funcionário/Diretor com conta temporária e gravações simuladas, incluindo vínculo ausente.

@@ -241,16 +241,6 @@ export function useFerramentasMutations() {
         throw new Error('__DESPESA_NAO_CONFIRMADA__');
       }
 
-      const { data: despesaVinculada, error: despesaLinkError } = await supabase
-        .from('despesas')
-        .select('id, manutencao_id')
-        .eq('id', manutencaoVinculada.despesa_id)
-        .single();
-
-      if (despesaLinkError || despesaVinculada?.manutencao_id !== manutencao.id) {
-        throw new Error('__DESPESA_SEM_VINCULO__');
-      }
-
       await Promise.all([
         supabase.from('ferramentas').update({ ultima_manutencao: data, status: 'manutencao' }).eq('id', ferramenta.id),
         supabase.from('ferramentas_historico').insert({
@@ -283,8 +273,6 @@ export function useFerramentasMutations() {
         toast.error('Erro ao registrar manutenção: ' + message.replace('__ERRO_MANUTENCAO__:', ''));
       } else if (message === '__DESPESA_NAO_CONFIRMADA__') {
         toast.error('A manutenção foi criada, mas a despesa vinculada não foi confirmada.');
-      } else if (message === '__DESPESA_SEM_VINCULO__') {
-        toast.error('A despesa foi criada sem vínculo válido com a manutenção.');
       } else {
         toast.error('Erro ao registrar manutenção: ' + (message || 'desconhecido'));
       }
