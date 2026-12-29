@@ -43,3 +43,6 @@
 - [x] Aplicar centro administrativo nas listas e período global no extrato/PDF; preservar diálogos e destaque da parcela.
 - [x] Corrigir somente Contas a Pagar, acesso exclusivo ao Financeiro e aviso de reabertura legada.
 - [x] Testar filtros, cálculos, invalidação e permissões (62 testes); conferir tela, celular claro/escuro, PDF, ocultação, menus e reabertura com conta temporária e dados simulados. Revisão independente sem achados críticos/altos. Nenhuma gravação real.
+
+- [x] Financeiro Fase 3A: filtro por empresa, grupos de despesas, revisão legada, encerramento de recorrência e receita recebida; somente banco e tipos, sem telas.
+- [x] Testar regras em banco isolado (24 testes); hashes de despesas/parcelas, políticas e automações preservados; revisão independente sem achados críticos/altos. Revisão pendente: 1 despesa / R$ 1.300,00; status e totais preservados.

@@ -531,9 +531,14 @@ export type Database = {
           empresa_id: string | null
           fechamento_id: string | null
           forma_pagamento: string | null
+          grupo_id: string | null
+          grupo_numero: number | null
+          grupo_tipo: string | null
+          grupo_total: number | null
           id: string
           manutencao_id: string | null
           obra_id: string | null
+          revisao_pendente: boolean
           status: string
           tipo: string
           tipo_pagamento: string
@@ -552,9 +557,14 @@ export type Database = {
           empresa_id?: string | null
           fechamento_id?: string | null
           forma_pagamento?: string | null
+          grupo_id?: string | null
+          grupo_numero?: number | null
+          grupo_tipo?: string | null
+          grupo_total?: number | null
           id?: string
           manutencao_id?: string | null
           obra_id?: string | null
+          revisao_pendente?: boolean
           status?: string
           tipo?: string
           tipo_pagamento?: string
@@ -572,9 +582,14 @@ export type Database = {
           empresa_id?: string | null
           fechamento_id?: string | null
           forma_pagamento?: string | null
+          grupo_id?: string | null
+          grupo_numero?: number | null
+          grupo_tipo?: string | null
+          grupo_total?: number | null
           id?: string
           manutencao_id?: string | null
           obra_id?: string | null
+          revisao_pendente?: boolean
           status?: string
           tipo?: string
           tipo_pagamento?: string
@@ -2698,15 +2713,21 @@ export type Database = {
           _cliente_nome?: string
           _descricao: string
           _forma_pagamento: string
+          _forma_recebimento?: string
           _obra_id: string
           _observacoes: string
           _parcelas: Json
+          _recebida_em?: string
           _valor_total: number
         }
         Returns: string
       }
       dias_uteis_entre: {
         Args: { _fim: string; _inicio: string }
+        Returns: number
+      }
+      encerrar_recorrencia_despesa: {
+        Args: { _a_partir: string; _grupo_id: string }
         Returns: number
       }
       excluir_pdf_assinado: { Args: { _id: string }; Returns: undefined }
