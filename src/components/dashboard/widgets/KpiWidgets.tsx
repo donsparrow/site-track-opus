@@ -29,6 +29,7 @@ function KpiCard({
   badge,
   badgeTone = 'neutral',
   footer,
+  afterBadge,
 }: {
   label: string;
   value: ReactNode;
@@ -38,6 +39,7 @@ function KpiCard({
   badge?: ReactNode;
   badgeTone?: BadgeTone;
   footer?: ReactNode;
+  afterBadge?: ReactNode;
 }) {
   return (
     <Card className="h-full shadow-sm hover:shadow-md transition-shadow">
@@ -59,6 +61,7 @@ function KpiCard({
                 {badge}
               </span>
             )}
+            {afterBadge}
           </div>
         )}
       </CardContent>
@@ -296,18 +299,23 @@ export function ContasReceberWidget() {
 }
 
 export function ContasPagarWidget() {
-  const { despesasContasPagar: despesas, loading, avulsosLoading, avulsosError, refresh } = useDashboardData();
+  const { despesasContasPagar: despesas, loading, avulsosError, refresh } = useDashboardData();
   const today = hojeLocal();
   const { total, quantidade, vencidas } = contasPagar(despesas, today);
-  if (avulsosError) return <Card><CardContent className="p-4 space-y-2"><p className="text-sm">Contas a Pagar: não foi possível conferir os lançamentos administrativos.</p><button type="button" className="text-sm underline" onClick={refresh}>Tentar novamente</button></CardContent></Card>;
   return (
     <KpiCard
       label="Contas a Pagar"
       value={<SensitiveValue>{fmt(total)}</SensitiveValue>}
       Icon={Clock}
-      loading={loading || avulsosLoading}
+      loading={loading}
       badge={`${quantidade} pendentes${vencidas ? ` (${vencidas} vencidas)` : ''}`}
       badgeTone="neutral"
+      afterBadge={avulsosError && (
+        <p className="text-xs text-muted-foreground">
+          Sem os lançamentos administrativos ·{' '}
+          <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={refresh}>Tentar novamente</button>
+        </p>
+      )}
     />
   );
 }

@@ -61,3 +61,6 @@
 - [x] Incluir alertas avulsos da empresa e conferir link administrativo, sem mudar os demais widgets.
 - [x] Testar cálculos, permissões, exportações e telas desktop/celular: 145 testes e sete fluxos no navegador aprovados; PDF e Excel baixados e inspecionados, sem contas temporárias ou gravações reais.
 - [ ] Conferir Fase 4B com conta e dados reais (aguarda sessão autorizada; testes desta etapa usaram dados simulados).
+
+- [x] Manter os dois widgets visíveis durante carregamento/falha dos avulsos, sem mudar consultas ou cálculos.
+- [x] Testar sucesso/carregamento/erro em cada widget: seis testes aprovados e três cenários no navegador, com chegada dos avulsos e ambos os botões de retry conferidos; sem dados reais.

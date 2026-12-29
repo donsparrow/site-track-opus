@@ -1,7 +1,7 @@
 import { ReactNode, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CheckCircle2, MoreHorizontal } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -53,7 +53,7 @@ export default function RequerAtencaoWidget() {
   const [todosAberto, setTodosAberto] = useState(false);
   const [ocultosAberto, setOcultosAberto] = useState(false);
 
-  if (loading || ocultosLoading || avulsosLoading) {
+  if (loading || ocultosLoading) {
     return (
       <Card className="h-full shadow-sm">
         <CardContent className="p-4 space-y-3">
@@ -66,7 +66,6 @@ export default function RequerAtencaoWidget() {
     );
   }
 
-  if (avulsosError) return <Card><CardContent className="p-4 space-y-3"><p className="text-sm text-muted-foreground">Não foi possível conferir os alertas administrativos.</p><Button variant="outline" onClick={refresh}>Tentar novamente</Button></CardContent></Card>;
   const hoje = iso(new Date());
   const alertas: Alerta[] = [];
 
@@ -189,6 +188,14 @@ export default function RequerAtencaoWidget() {
           )}
         </div>
 
+        {avulsosError && (
+          <div className="flex flex-wrap items-center gap-1.5 py-2 text-xs text-muted-foreground">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Não foi possível conferir os alertas administrativos.</span>
+            <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={refresh}>Tentar novamente</button>
+          </div>
+        )}
+
         {ativos.length === 0 ? (
           <div className="flex items-center gap-2 text-success text-sm">
             <CheckCircle2 className="h-4 w-4" />
@@ -207,6 +214,10 @@ export default function RequerAtencaoWidget() {
               </button>
             )}
           </div>
+        )}
+
+        {avulsosLoading && (
+          <p className="pt-2 text-xs text-muted-foreground" role="status">Conferindo alertas administrativos…</p>
         )}
 
         {ocultos.length > 0 && (
