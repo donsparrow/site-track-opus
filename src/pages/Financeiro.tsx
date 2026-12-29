@@ -26,6 +26,9 @@ import TabelaReceitas from '@/features/financeiro/components/TabelaReceitas';
 import { Badge } from '@/components/ui/badge';
 import { useParcelasLista } from '@/features/financeiro/hooks/useParcelasLista';
 import { abaFinanceiro, atendeChip, contaParcela, contaDespesa, type ChipConta } from '@/features/financeiro/contas';
+import { toast } from 'sonner';
+import EditarRecebivelDialog from '@/features/financeiro/components/EditarRecebivelDialog';
+import type { ParcelaLista } from '@/features/financeiro/contas';
 import ParcelasReceber from '@/features/financeiro/components/ParcelasReceber';
 import TabelaDespesas from '@/features/financeiro/components/TabelaDespesas';
 import NotasFiscaisTab from '@/features/financeiro/components/NotasFiscaisTab';
@@ -72,6 +75,8 @@ export default function Financeiro() {
   const [lancamentoOpen, setLancamentoOpen] = useState(false);
   const [anexoAlvo, setAnexoAlvo] = useState<{ id: string; tipo: TipoRegistroAnexo } | null>(null);
   const [editReceita, setEditReceita] = useState<ReceitaComObra | null>(null);
+  const [editRecebivel, setEditRecebivel] = useState<{ parcela: ParcelaLista; receita: ReceitaComObra } | null>(null);
+  const [dicaContrato, setDicaContrato] = useState(false);
   const [editParcela, setEditParcela] = useState<Parcela | null>(null);
   const [editDespesa, setEditDespesa] = useState<DespesaComObra | null>(null);
   const [pagarDespesaAlvo, setPagarDespesaAlvo] = useState<DespesaComObra | null>(null);
@@ -130,6 +135,14 @@ export default function Financeiro() {
 
   const { receitas } = receitasQuery;
   const { despesas } = despesasQuery;
+  const abrirContrato = (p: ParcelaLista) => { setModoReceber('contratos'); setExpandedReceita(p.receita_id); setDestaqueParcelaId(p.id); };
+  const editarDaLista = (p: ParcelaLista) => {
+    if (!podeEditar) return;
+    const receita = receitas.find(r => r.id === p.receita_id);
+    if (!receita) { toast.error('Não foi possível carregar o contrato. Tente novamente.'); receitasQuery.refetch(); return; }
+    if (p.receitas.numero_parcelas === 1) setEditRecebivel({ parcela: p, receita });
+    else { setDicaContrato(true); setEditParcela(p); }
+  };
   const anexosDoCentro = anexos.filter(a => a.tipo_registro === 'receita' ? receitas.some(r => r.id === a.registro_id) : despesas.some(d => d.id === a.registro_id));
   const exportarNotas = async () => {
     const [r, d] = await Promise.all([receitasQuery.refetch(), despesasQuery.refetch()]);
@@ -189,7 +202,7 @@ export default function Financeiro() {
 
           <TabsContent value="receber">
             <div className="flex gap-2 mb-4" role="group" aria-label="Visualização A Receber"><Button variant={modoReceber === 'parcelas' ? 'default' : 'outline'} aria-pressed={modoReceber === 'parcelas'} onClick={() => setModoReceber('parcelas')}>Parcelas</Button><Button variant={modoReceber === 'contratos' ? 'default' : 'outline'} aria-pressed={modoReceber === 'contratos'} onClick={() => setModoReceber('contratos')}>Contratos</Button></div>
-            {modoReceber === 'parcelas' ? (parcelasListaQuery.isLoading ? <TabelaSkeleton /> : parcelasListaQuery.isError ? <ErroCarregamento onRetry={() => parcelasListaQuery.refetch()} /> : <ParcelasReceber key={`${filterObra}-${chipInicial.clique}`} chipInicial={chipInicial.chip} parcelas={parcelasLista} inicio={periodo.inicio} fim={periodo.fim} podeEditar={podeEditar} onReceber={setReceberAlvo} />) : carregando ? (
+            {modoReceber === 'parcelas' ? (parcelasListaQuery.isLoading ? <TabelaSkeleton /> : parcelasListaQuery.isError ? <ErroCarregamento onRetry={() => parcelasListaQuery.refetch()} /> : <ParcelasReceber key={`${filterObra}-${chipInicial.clique}`} chipInicial={chipInicial.chip} parcelas={parcelasLista} inicio={periodo.inicio} fim={periodo.fim} podeEditar={podeEditar} onReceber={setReceberAlvo} onEditar={editarDaLista} onAbrirContrato={abrirContrato} />) : carregando ? (
               <TabelaSkeleton />
             ) : (
               <TabelaReceitas
@@ -203,7 +216,7 @@ export default function Financeiro() {
                 onToggleReceita={(id) => setExpandedReceita((prev) => (prev === id ? null : id))}
                 onEditarReceita={setEditReceita}
                 onExcluirReceita={setExcluirReceitaId}
-                onEditarParcela={setEditParcela}
+                onEditarParcela={p => { setDicaContrato(false); setEditParcela(p); }}
                 onExcluirParcela={setExcluirParcelaAlvo}
                 onReceberParcela={setReceberAlvo}
                 onCriarParcelaSaldo={setSaldoReceitaId}
@@ -301,7 +314,10 @@ export default function Financeiro() {
         }}
       />
 
+      {editRecebivel && <EditarRecebivelDialog key={editRecebivel.parcela.id} parcela={editRecebivel.parcela} receita={editRecebivel.receita} pending={m.editarRecebivel.isPending} onClose={() => setEditRecebivel(null)} onEditarCliente={() => { setEditReceita(editRecebivel.receita); setEditRecebivel(null); }} onSubmit={values => m.editarRecebivel.mutate({ parcelaId: editRecebivel.parcela.id, ...values }, { onSuccess: () => setEditRecebivel(null) })} />}
+
       <EditarParcelaDialog
+        dicaContrato={dicaContrato}
         parcela={editParcela}
         valorTotalReceita={(() => {
           const r = receitas.find((x) => x.id === editParcela?.receita_id);

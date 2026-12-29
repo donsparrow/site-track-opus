@@ -218,6 +218,13 @@
       "when": 1798586315322,
       "tag": "0030_financeiro_fluxo_rotulo_parcela",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798587685074,
+      "tag": "0031_editar_receita_parcela_unica",
+      "breakpoints": true
     }
   ]
 }

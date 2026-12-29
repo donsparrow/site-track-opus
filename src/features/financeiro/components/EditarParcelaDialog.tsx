@@ -10,6 +10,7 @@ import { maximoParcela, somaValores, TOLERANCIA } from '../parcelasCalc';
 import type { Parcela } from '../types';
 
 interface Props {
+  dicaContrato?: boolean;
   parcela: Parcela | null;
   /** Valor total da receita dona da parcela (null se desconhecido). */
   valorTotalReceita: number | null;
@@ -18,7 +19,7 @@ interface Props {
   onSubmit: (values: { valor: number; data_vencimento: string; forma_pagamento: string | null }) => void;
 }
 
-export default function EditarParcelaDialog({ parcela, valorTotalReceita, open, onOpenChange, onSubmit }: Props) {
+export default function EditarParcelaDialog({ dicaContrato, parcela, valorTotalReceita, open, onOpenChange, onSubmit }: Props) {
   const [valor, setValor] = useState('');
   const [vencimento, setVencimento] = useState('');
   const [formaPgto, setFormaPgto] = useState('pix');
@@ -48,6 +49,7 @@ export default function EditarParcelaDialog({ parcela, valorTotalReceita, open, 
             onSubmit({ valor: Math.round(v * 100) / 100, data_vencimento: vencimento, forma_pagamento: formaPgto || null });
           }}
         >
+          {dicaContrato && <p className="text-sm text-muted-foreground">Para mudar o valor total do contrato, use Abrir contrato.</p>}
           {maximo != null && (
             <div className="rounded-md border bg-muted/30 p-3 text-sm space-y-1">
               <p>Valor total da receita: <strong className="data-tech">{fmt(valorTotalReceita as number)}</strong></p>

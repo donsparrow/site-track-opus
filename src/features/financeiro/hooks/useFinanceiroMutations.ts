@@ -223,6 +223,15 @@ export function useFinanceiroMutations() {
 
   /* ---------------- PARCELAS ---------------- */
 
+  const editarRecebivel = useMutation({
+    mutationFn: async (values: { parcelaId: string; valor: number; data_vencimento: string; forma_pagamento: string | null; descricao: string; categoria_id: string }) => {
+      const { error } = await supabase.rpc("editar_receita_parcela_unica", { _parcela_id: values.parcelaId, _valor: values.valor, _data_vencimento: values.data_vencimento, _forma_pagamento: values.forma_pagamento, _descricao: values.descricao, _categoria_id: values.categoria_id });
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Parcela atualizada"); invalidateListas(); },
+    onError,
+  });
+
   const editarParcela = useMutation({
     mutationFn: async ({ id, valor, data_vencimento, forma_pagamento }: EditarParcelaInput) => {
       const { error } = await supabase
@@ -462,6 +471,7 @@ export function useFinanceiroMutations() {
     editarReceita,
     excluirReceita,
     editarParcela,
+    editarRecebivel,
     excluirParcela,
     receberParcela,
     criarParcelaSaldo,

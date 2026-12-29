@@ -2726,6 +2726,17 @@ export type Database = {
         Args: { _fim: string; _inicio: string }
         Returns: number
       }
+      editar_receita_parcela_unica: {
+        Args: {
+          _categoria_id: string
+          _data_vencimento: string
+          _descricao: string
+          _forma_pagamento: string
+          _parcela_id: string
+          _valor: number
+        }
+        Returns: undefined
+      }
       encerrar_recorrencia_despesa: {
         Args: { _a_partir: string; _grupo_id: string }
         Returns: number

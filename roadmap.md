@@ -67,3 +67,7 @@
 
 - [x] Ocultar parcela única nas listas/alertas/Fluxo e adicionar atalhos com chips na Visão Geral.
 - [x] Conferir 68 testes e seis cenários no navegador; corpo da função com somente duas descrições alteradas e grants preservados; revisão sem achados críticos/altos. Dados reais não foram gravados.
+
+- [x] Edição direta de recebível único com função transacional e preservação das travas.
+- [x] Menu e edição normal das múltiplas parcelas, com abertura do contrato e confirmação de recebidas.
+- [x] 22 testes e seis cenários no navegador aprovados, incluindo celular; revisão sem críticos/altos. Sem gravações reais.
