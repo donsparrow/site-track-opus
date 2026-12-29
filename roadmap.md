@@ -30,3 +30,6 @@
 - [x] Configurar quantidade de fotos por página no editor do laudo (parte 2).
 - [x] Conferir editor (seletor 2/4/6/8, sem Horizontal/Vertical, miniatura inteira, prévia A4 com Anterior/Próxima), visualização do cliente e laudo antigo sem grade; 48 testes aprovados e typecheck limpo.
 - [x] Importar texto de outro laudo (etapa Conteúdo): diálogo em 2 passos, blocos acrescentados ao fim com ids novos, troca automática de obra/cliente; 58 testes aprovados, conferido no navegador e laudo de origem intacto.
+
+- [ ] Financeiro Fase 1B: cartões de caixa e valores em aberto, status e ações de pagamento, extrato e aviso de exclusão.
+- [ ] Testar cálculos e ações, conferir desktop e celular sem alterar lançamentos reais.

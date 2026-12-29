@@ -2,10 +2,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { Pencil, Plus, Trash2, Upload, MoreHorizontal, Undo2 } from 'lucide-react';
 import type { AnexoPreviewTarget } from '@/components/AnexoPreviewDialog';
 import AnexosInline from './AnexosInline';
-import { fmt, fmtData, tipoLabels } from '../utils';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { fmt, fmtData, tipoLabels, statusDespesa } from '../utils';
 import type { DespesaComObra, FinanceiroAnexo } from '../types';
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
   canEdit: boolean;
   canCreate?: boolean;
   isAdmin: boolean;
+  onPagarDespesa: (d: DespesaComObra) => void;
+  onDesfazerPagamento: (d: DespesaComObra) => void;
   onNovaDespesa: () => void;
   onEditarDespesa: (d: DespesaComObra) => void;
   onExcluirDespesa: (id: string) => void;
@@ -22,10 +25,15 @@ interface Props {
 }
 
 export default function TabelaDespesas({
-  despesas, anexos, canEdit, canCreate = canEdit, isAdmin, onNovaDespesa, onEditarDespesa, onExcluirDespesa, onAnexar, onPreviewAnexo,
+  despesas, anexos, canEdit, canCreate = canEdit, isAdmin, onNovaDespesa, onEditarDespesa, onExcluirDespesa, onAnexar, onPreviewAnexo, onPagarDespesa, onDesfazerPagamento,
 }: Props) {
   const renderActions = (d: DespesaComObra) => (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-1 flex-wrap">
+                        {d.status === 'pendente' && <Button size="sm" variant="outline" className="h-7" onClick={() => onPagarDespesa(d)}>Pagar</Button>}
+                        {d.status === 'pago' && <DropdownMenu>
+                          <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Ações de pagamento: ${d.descricao}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                          <DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => onDesfazerPagamento(d)}><Undo2 className="h-4 w-4 mr-2" />Desfazer pagamento</DropdownMenuItem></DropdownMenuContent>
+                        </DropdownMenu>}
                         <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => onEditarDespesa(d)} title="Editar">
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
@@ -37,6 +45,16 @@ export default function TabelaDespesas({
                         )}
                       </div>
   );
+
+  const renderStatus = (d: DespesaComObra) => {
+    const status = statusDespesa(d);
+    const labels = { paga: 'Paga', vencida: 'Vencida', vence_hoje: 'Vence hoje', pendente: 'Pendente', sem_vencimento: 'Pendente · sem vencimento' };
+    const cor = status === 'paga' ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+      : status === 'vencida' ? 'border-red-200 bg-red-50 text-red-700'
+      : status === 'vence_hoje' ? 'border-amber-200 bg-amber-50 text-amber-700' : '';
+    return <div><Badge variant="outline" className={cor}>{labels[status]}</Badge>
+      {status === 'paga' && <p className="text-xs text-muted-foreground mt-1">{fmtData(d.data_pagamento)}</p>}</div>;
+  };
 
   const renderAttachments = (d: DespesaComObra) => (
     <div className="flex items-center gap-1">
@@ -73,7 +91,7 @@ export default function TabelaDespesas({
                 <TableHead>Vencimento</TableHead>
                 <TableHead>Pgto</TableHead>
                 <TableHead>Forma</TableHead>
-                <TableHead>Manutenção ID</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead>Anexos</TableHead>
                 {canEdit && <TableHead>Ações</TableHead>}
               </TableRow>
@@ -93,9 +111,7 @@ export default function TabelaDespesas({
                     </Badge>
                   </TableCell>
                   <TableCell className="capitalize">{d.forma_pagamento || '—'}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground font-mono">
-                    {d.manutencao_id ? String(d.manutencao_id).substring(0, 8) + '…' : '—'}
-                  </TableCell>
+                  <TableCell>{renderStatus(d)}</TableCell>
                   <TableCell>
                     {renderAttachments(d)}
                   </TableCell>
@@ -122,7 +138,7 @@ export default function TabelaDespesas({
  <Card key={d.id}><CardContent className="p-4 space-y-3">
  <h3 className="font-semibold break-words">{d.descricao}</h3>
  <div className="space-y-1 text-sm break-words"><p>Obra: {d.obras?.nome || '—'}</p><p className="text-destructive font-medium">Valor: {fmt(Number(d.valor))}</p><p>Vencimento: {fmtData(d.data_vencimento)}</p></div>
- {renderAttachments(d)}{canEdit && renderActions(d)}
+ {renderStatus(d)}{renderAttachments(d)}{canEdit && renderActions(d)}
  </CardContent></Card>
  ))}
  </div>

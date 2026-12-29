@@ -10,10 +10,14 @@ import AnexoPreviewDialog, { AnexoPreviewTarget } from '@/components/AnexoPrevie
 import { useObrasFinanceiro } from '@/features/financeiro/hooks/useObrasFinanceiro';
 import { useReceitas } from '@/features/financeiro/hooks/useReceitas';
 import { useDespesas } from '@/features/financeiro/hooks/useDespesas';
+import { useParcelasEmAberto } from '@/features/financeiro/hooks/useParcelasEmAberto';
+import { usePagamentoDespesa } from '@/features/financeiro/hooks/usePagamentoDespesa';
+import PagarDespesaDialog from '@/features/financeiro/components/PagarDespesaDialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useParcelasRecebidas } from '@/features/financeiro/hooks/useParcelas';
 import { useAnexosFinanceiro } from '@/features/financeiro/hooks/useAnexosFinanceiro';
 import { useFinanceiroMutations } from '@/features/financeiro/hooks/useFinanceiroMutations';
-import { calcSaldo, somaDespesas, somaReceitas } from '@/features/financeiro/utils';
+import { resumoCaixa } from '@/features/financeiro/utils';
 import { gerarRelatorioNotas } from '@/features/financeiro/relatorioNotas';
 import { downloadAnexo } from '@/features/financeiro/anexoDownload';
 
@@ -56,6 +60,9 @@ export default function Financeiro() {
   const [editReceita, setEditReceita] = useState<ReceitaComObra | null>(null);
   const [editParcela, setEditParcela] = useState<Parcela | null>(null);
   const [editDespesa, setEditDespesa] = useState<DespesaComObra | null>(null);
+  const [pagarDespesaAlvo, setPagarDespesaAlvo] = useState<DespesaComObra | null>(null);
+  const [desfazerPagamentoAlvo, setDesfazerPagamentoAlvo] = useState<DespesaComObra | null>(null);
+  const pagamento = usePagamentoDespesa();
   const [receberAlvo, setReceberAlvo] = useState<Parcela | null>(null);
   const [saldoReceitaId, setSaldoReceitaId] = useState<string | null>(null);
   const [excluirReceitaId, setExcluirReceitaId] = useState<string | null>(null);
@@ -87,18 +94,18 @@ export default function Financeiro() {
   const receitasQuery = useReceitas(scope);
   const despesasQuery = useDespesas(scope);
   const recebidasQuery = useParcelasRecebidas(scope);
+  const abertasQuery = useParcelasEmAberto(scope);
   const { anexos } = useAnexosFinanceiro();
   const m = useFinanceiroMutations();
 
   const { receitas } = receitasQuery;
   const { despesas } = despesasQuery;
 
-  const totalReceitas = somaReceitas(receitas);
-  const totalDespesas = somaDespesas(despesas);
-  const carregando = obrasLoading || receitasQuery.isPending || despesasQuery.isPending;
-  const erro = receitasQuery.isError || despesasQuery.isError;
+  const caixa = resumoCaixa(recebidasQuery.parcelasRecebidas, despesas, abertasQuery.parcelasEmAberto);
+  const carregando = obrasLoading || receitasQuery.isLoading || despesasQuery.isLoading || recebidasQuery.isLoading || abertasQuery.isLoading;
+  const erro = receitasQuery.isError || despesasQuery.isError || recebidasQuery.isError || abertasQuery.isError;
 
-  const recarregar = () => { receitasQuery.refetch(); despesasQuery.refetch(); recebidasQuery.refetch(); };
+  const recarregar = () => { receitasQuery.refetch(); despesasQuery.refetch(); recebidasQuery.refetch(); abertasQuery.refetch(); };
 
   return (
     <div>
@@ -110,9 +117,11 @@ export default function Financeiro() {
       </div>
 
       <ResumoFinanceiro
-        totalReceitas={totalReceitas}
-        totalDespesas={totalDespesas}
-        saldo={calcSaldo(totalReceitas, totalDespesas)}
+        totalReceitas={caixa.recebido}
+        totalDespesas={caixa.pago}
+        saldo={caixa.saldo}
+        aReceber={caixa.aReceber}
+        aPagar={caixa.aPagar}
         loading={carregando}
       />
 
@@ -139,6 +148,8 @@ export default function Financeiro() {
                   id: d.id,
                   valor: Number(d.valor),
                   data: d.data,
+                  status: d.status,
+                  data_pagamento: d.data_pagamento,
                   descricao: d.descricao,
                   obra_nome: d.obras?.nome || '—',
                 }))}
@@ -182,6 +193,8 @@ export default function Financeiro() {
                 canEdit={podeEditar}
                 canCreate={podeCriar}
                 isAdmin={isAdmin}
+                onPagarDespesa={setPagarDespesaAlvo}
+                onDesfazerPagamento={setDesfazerPagamentoAlvo}
                 onNovaDespesa={() => setDespesaOpen(true)}
                 onEditarDespesa={setEditDespesa}
                 onExcluirDespesa={setExcluirDespesaId}
@@ -204,6 +217,26 @@ export default function Financeiro() {
       )}
 
       {/* ===== DIALOGS ===== */}
+      {podeEditar && pagarDespesaAlvo && <PagarDespesaDialog key={pagarDespesaAlvo.id}
+        descricao={pagarDespesaAlvo.descricao} pending={pagamento.isPending}
+        onClose={() => setPagarDespesaAlvo(null)}
+        onConfirm={(data, forma) => pagamento.mutate({ id: pagarDespesaAlvo.id, acao: 'pagar', data, forma }, {
+          onSuccess: () => setPagarDespesaAlvo(null),
+        })}
+      />}
+      <AlertDialog open={podeEditar && !!desfazerPagamentoAlvo} onOpenChange={open => { if (!open && !pagamento.isPending) setDesfazerPagamentoAlvo(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader><AlertDialogTitle>Desfazer pagamento</AlertDialogTitle>
+            <AlertDialogDescription>O pagamento de “{desfazerPagamentoAlvo?.descricao}” será desfeito. A despesa voltará a ficar pendente, sem data de pagamento.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel disabled={pagamento.isPending}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction disabled={pagamento.isPending} onClick={e => {
+              e.preventDefault();
+              if (desfazerPagamentoAlvo) pagamento.mutate({ id: desfazerPagamentoAlvo.id, acao: 'desfazer' }, {
+                onSuccess: () => setDesfazerPagamentoAlvo(null),
+              });
+            }}>{pagamento.isPending ? 'Salvando…' : 'Confirmar desfazer'}</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AnexoPreviewDialog
         anexo={previewAnexo}
         onOpenChange={(o) => { if (!o) setPreviewAnexo(null); }}

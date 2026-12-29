@@ -1,16 +1,19 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DollarSign, TrendingDown } from 'lucide-react';
+import SensitiveValue from '@/components/dashboard/SensitiveValue';
 import { fmt } from '../utils';
 
 interface Props {
   totalReceitas: number;
   totalDespesas: number;
   saldo: number;
+  aReceber: number;
+  aPagar: number;
   loading?: boolean;
 }
 
-export default function ResumoFinanceiro({ totalReceitas, totalDespesas, saldo, loading }: Props) {
+export default function ResumoFinanceiro({ totalReceitas, totalDespesas, saldo, aReceber, aPagar, loading }: Props) {
   if (loading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
@@ -32,8 +35,9 @@ export default function ResumoFinanceiro({ totalReceitas, totalDespesas, saldo, 
         <CardContent className="pt-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-muted-foreground">Total Receitas</p>
-              <p className="text-2xl font-display font-bold text-success">{fmt(totalReceitas)}</p>
+              <p className="text-sm text-muted-foreground">Recebido</p>
+              <p className="text-2xl font-display font-bold text-success"><SensitiveValue>{fmt(totalReceitas)}</SensitiveValue></p>
+              <p className="text-xs text-muted-foreground mt-2">A receber em aberto: <SensitiveValue>{fmt(aReceber)}</SensitiveValue></p>
             </div>
             <DollarSign className="h-8 w-8 text-success" />
           </div>
@@ -43,8 +47,9 @@ export default function ResumoFinanceiro({ totalReceitas, totalDespesas, saldo, 
         <CardContent className="pt-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-muted-foreground">Total Despesas</p>
-              <p className="text-2xl font-display font-bold text-destructive">{fmt(totalDespesas)}</p>
+              <p className="text-sm text-muted-foreground">Pago</p>
+              <p className="text-2xl font-display font-bold text-destructive"><SensitiveValue>{fmt(totalDespesas)}</SensitiveValue></p>
+              <p className="text-xs text-muted-foreground mt-2">A pagar em aberto: <SensitiveValue>{fmt(aPagar)}</SensitiveValue></p>
             </div>
             <TrendingDown className="h-8 w-8 text-destructive" />
           </div>
@@ -54,9 +59,9 @@ export default function ResumoFinanceiro({ totalReceitas, totalDespesas, saldo, 
         <CardContent className="pt-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-muted-foreground">Saldo</p>
+              <p className="text-sm text-muted-foreground">Saldo de caixa</p>
               <p className={`text-2xl font-display font-bold ${saldo < 0 ? 'text-destructive' : 'text-success'}`}>
-                {fmt(saldo)}
+                <SensitiveValue>{fmt(saldo)}</SensitiveValue>
               </p>
             </div>
             <DollarSign className={`h-8 w-8 ${saldo < 0 ? 'text-destructive' : 'text-success'}`} />

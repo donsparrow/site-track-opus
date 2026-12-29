@@ -202,7 +202,9 @@ function ObraDetailInterna() {
   const handleDeleteObra = async () => {
     if (!id) return;
     const { error } = await supabase.from('obras').delete().eq('id', id);
-    if (error) toast.error('Erro: ' + error.message);
+    if (error) toast.error(error.code === '23503'
+      ? 'Esta obra tem receitas ou despesas no Financeiro e não pode ser excluída. Para tirá-la da lista, mude o status para Concluída.'
+      : 'Erro: ' + error.message);
     else {
       toast.success('Obra excluída com sucesso!');
       void queryClient.invalidateQueries({ queryKey: ['obrasLista'] });

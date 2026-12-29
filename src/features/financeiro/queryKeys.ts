@@ -9,6 +9,8 @@ export const financeiroKeys = {
   parcelas: (receitaId: string | null) => ['parcelas', receitaId] as const,
   parcelasRecebidas: (empresaId: string | null, obraId: string) =>
     ['parcelas-recebidas', empresaId, obraId] as const,
+  parcelasEmAberto: (userId: string, role: string | null, obraId: string) =>
+    ['parcelas-em-aberto-financeiro', userId, role, obraId] as const,
   anexos: (empresaId: string | null) => ['financeiro-anexos', empresaId] as const,
 };
 

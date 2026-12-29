@@ -10,6 +10,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { downloadPdf } from '@/lib/pdfDownload';
 import { toast } from 'sonner';
+import { despesaPagaNoExtrato } from '../utils';
 
 interface ParcelaRecebida {
   id: string;
@@ -23,6 +24,8 @@ interface DespesaItem {
   id: string;
   valor: number;
   data: string;
+  status: string;
+  data_pagamento: string | null;
   descricao: string;
   obra_nome: string;
 }
@@ -60,9 +63,9 @@ export default function ExtratoFinanceiro({ parcelasRecebidas, despesas }: Extra
       });
     });
 
-    despesas.forEach(d => {
+    despesas.filter(despesaPagaNoExtrato).forEach(d => {
       entries.push({
-        data: d.data,
+        data: d.data_pagamento!,
         tipo: 'despesa',
         descricao: d.descricao,
         obra: d.obra_nome,

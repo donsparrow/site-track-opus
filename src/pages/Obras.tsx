@@ -182,7 +182,9 @@ export default function Obras() {
   const handleDelete = async (id: string) => {
     if (!confirm('Tem certeza que deseja excluir esta obra?')) return;
     const { error } = await supabase.from('obras').delete().eq('id', id);
-    if (error) toast.error('Erro ao excluir: ' + error.message);
+    if (error) toast.error(error.code === '23503'
+      ? 'Esta obra tem receitas ou despesas no Financeiro e não pode ser excluída. Para tirá-la da lista, mude o status para Concluída.'
+      : 'Erro ao excluir: ' + error.message);
     else { toast.success('Obra excluída!'); invalidateObras(id); }
   };
 
