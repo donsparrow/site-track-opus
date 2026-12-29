@@ -38,3 +38,8 @@
 - [x] Testar cálculos e segurança em banco isolado (17 testes), confirmar funções preservadas e listar políticas finais.
 - [ ] Executar a consulta protegida da visão geral no banco real (aguarda sessão autorizada de Diretor/Admin Geral; a consulta de inspeção não pode executar essa função).
 - [x] Remover a consulta direta a despesas na confirmação da manutenção por funcionário; vínculo confirmado pela manutenção. Quatro testes aprovados e fluxo conferido como funcionário/Diretor com conta temporária e gravações simuladas, incluindo vínculo ausente.
+
+- [x] Financeiro Fase 2B: filtros globais lembrados, aba Visão Geral com seis cards e cinco gráficos pela RPC, sem banco novo; referência de layout sem abas extras, valores fictícios ou novo botão de ocultação.
+- [x] Aplicar centro administrativo nas listas e período global no extrato/PDF; preservar diálogos e destaque da parcela.
+- [x] Corrigir somente Contas a Pagar, acesso exclusivo ao Financeiro e aviso de reabertura legada.
+- [x] Testar filtros, cálculos, invalidação e permissões (62 testes); conferir tela, celular claro/escuro, PDF, ocultação, menus e reabertura com conta temporária e dados simulados. Revisão independente sem achados críticos/altos. Nenhuma gravação real.

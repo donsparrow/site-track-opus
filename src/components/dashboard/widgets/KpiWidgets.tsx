@@ -7,6 +7,7 @@ import { LucideIcon, DollarSign, TrendingUp, TrendingDown, AlertTriangle, Buildi
 import { useDashboardData, rotaParcelaFinanceiro } from '@/hooks/useDashboardData';
 import { formatarDataBR, hojeLocal } from '@/lib/dataLocal';
 import SensitiveValue from '@/components/dashboard/SensitiveValue';
+import { contasPagar } from '@/lib/contasPagar';
 
 const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
@@ -297,15 +298,14 @@ export function ContasReceberWidget() {
 export function ContasPagarWidget() {
   const { despesas, loading } = useDashboardData();
   const today = hojeLocal();
-  const aVencer = despesas.filter(d => d.data_vencimento && d.data_vencimento >= today);
-  const total = aVencer.reduce((s, d) => s + d.valor, 0);
+  const { total, quantidade, vencidas } = contasPagar(despesas, today);
   return (
     <KpiCard
       label="Contas a Pagar"
       value={<SensitiveValue>{fmt(total)}</SensitiveValue>}
       Icon={Clock}
       loading={loading}
-      badge={`${aVencer.length} despesa${aVencer.length === 1 ? '' : 's'} a vencer`}
+      badge={`${quantidade} pendentes${vencidas ? ` (${vencidas} vencidas)` : ''}`}
       badgeTone="neutral"
     />
   );

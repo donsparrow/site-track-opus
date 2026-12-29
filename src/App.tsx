@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AuthProvider } from "@/contexts/AuthContext";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { podeAcessarFinanceiro } from "@/features/financeiro/filtros";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import PageSkeleton from "@/components/PageSkeleton";
 import { lazyWithReload } from "@/lib/lazyWithReload";
@@ -43,6 +44,13 @@ const queryClient = new QueryClient({
 });
 
 
+function AcessoFinanceiro() {
+  const { role, loading, hasCheckedEmpresa } = useAuth();
+  if (loading || !hasCheckedEmpresa) return <PageSkeleton />;
+  if (!podeAcessarFinanceiro(role)) return <Navigate to="/dashboard" replace />;
+  return <ProtectedRoute modulo="financeiro"><Financeiro /></ProtectedRoute>;
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -58,7 +66,7 @@ const App = () => (
                 <Route path="/dashboard" element={<ProtectedRoute modulo="dashboard"><Dashboard /></ProtectedRoute>} />
                 <Route path="/obras" element={<Obras />} />
                 <Route path="/obras/:id" element={<ObraDetail />} />
-                <Route path="/financeiro" element={<ProtectedRoute modulo="financeiro"><Financeiro /></ProtectedRoute>} />
+                <Route path="/financeiro" element={<AcessoFinanceiro />} />
                 <Route path="/diario" element={<ProtectedRoute modulo="diario_obra"><DiarioObra /></ProtectedRoute>} />
                 <Route path="/relatorios" element={<ProtectedRoute modulo="relatorios"><Relatorios /></ProtectedRoute>} />
                 <Route path="/relatorio-final" element={<ProtectedRoute modulo="relatorio_final"><RelatorioFinal /></ProtectedRoute>} />

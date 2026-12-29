@@ -18,7 +18,8 @@ import FechamentosTab from '@/features/funcionarios/components/FechamentosTab';
 import { useFuncionarios, useFuncionariosMutations, useObrasFuncionarios } from '@/features/funcionarios/hooks/useFuncionarios';
 import { usePonto, usePontoMutations } from '@/features/funcionarios/hooks/usePonto';
 import { useLancamentos, useLancamentosMutations } from '@/features/funcionarios/hooks/useLancamentos';
-import { useFechamentos, useFechamentosMutations } from '@/features/funcionarios/hooks/useFechamentos';
+import { AVISO_FECHAMENTO_LEGADO, useFechamentos, useFechamentosMutations } from '@/features/funcionarios/hooks/useFechamentos';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { diasDoCiclo, offsetCicloAtual, toISODate } from '@/features/funcionarios/utils';
 
 export default function Funcionarios() {
@@ -223,6 +224,17 @@ export default function Funcionarios() {
           />
         </TabsContent>
       </Tabs>
+
+      <AlertDialog open={!!fechMutations.confirmacaoLegada} onOpenChange={open => { if (!open && !fechMutations.reabrir.isPending) fechMutations.cancelarReabertura(); }}>
+        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Reabrir fechamento antigo</AlertDialogTitle><AlertDialogDescription>{AVISO_FECHAMENTO_LEGADO}</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel disabled={fechMutations.reabrir.isPending}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction disabled={fechMutations.reabrir.isPending} onClick={e => {
+              e.preventDefault();
+              if (fechMutations.confirmacaoLegada) fechMutations.reabrir.mutate({ id: fechMutations.confirmacaoLegada, confirmado: true });
+            }}>Confirmar reabertura</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Dialog open={setupOpen} onOpenChange={setSetupOpen}>
         <DialogContent className="sm:max-w-md">

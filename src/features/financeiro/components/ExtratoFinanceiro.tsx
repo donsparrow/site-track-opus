@@ -1,13 +1,9 @@
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { DollarSign, TrendingDown, TrendingUp, FileText, Filter } from 'lucide-react';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { DollarSign, TrendingDown, TrendingUp, FileText } from 'lucide-react';
 import { downloadPdf } from '@/lib/pdfDownload';
 import { toast } from 'sonner';
 import { despesaPagaNoExtrato } from '../utils';
@@ -33,6 +29,8 @@ interface DespesaItem {
 interface ExtratoFinanceiroProps {
   parcelasRecebidas: ParcelaRecebida[];
   despesas: DespesaItem[];
+  dataInicio: string;
+  dataFim: string;
 }
 
 interface ExtratoItem {
@@ -46,9 +44,7 @@ interface ExtratoItem {
 
 const fmt = (val: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
 
-export default function ExtratoFinanceiro({ parcelasRecebidas, despesas }: ExtratoFinanceiroProps) {
-  const [dataInicio, setDataInicio] = useState('');
-  const [dataFim, setDataFim] = useState('');
+export default function ExtratoFinanceiro({ parcelasRecebidas, despesas, dataInicio, dataFim }: ExtratoFinanceiroProps) {
 
   const allEntries = useMemo(() => {
     const entries: Omit<ExtratoItem, 'saldo'>[] = [];
@@ -108,12 +104,13 @@ export default function ExtratoFinanceiro({ parcelasRecebidas, despesas }: Extra
   const saldoPeriodo = totalReceitas - totalDespesas;
   const saldoFinal = saldoAnterior + saldoPeriodo;
 
-  const exportPdf = () => {
+  const exportPdf = async () => {
     if (extrato.length === 0) {
       toast.info('Nenhuma movimentação para exportar.');
       return;
     }
 
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
     const doc = new jsPDF();
     doc.setFontSize(16);
     doc.text('Extrato Financeiro', 14, 20);
@@ -161,29 +158,12 @@ export default function ExtratoFinanceiro({ parcelasRecebidas, despesas }: Extra
     toast.success('Extrato exportado com sucesso!');
   };
 
-  const clearFilters = () => {
-    setDataInicio('');
-    setDataFim('');
-  };
-
   return (
     <div className="space-y-6">
       <Card>
         <CardContent className="pt-6">
           <div className="flex flex-wrap items-end gap-4">
-            <div>
-              <Label className="text-xs">Data Início</Label>
-              <Input type="date" value={dataInicio} onChange={e => setDataInicio(e.target.value)} className="w-40" />
-            </div>
-            <div>
-              <Label className="text-xs">Data Fim</Label>
-              <Input type="date" value={dataFim} onChange={e => setDataFim(e.target.value)} className="w-40" />
-            </div>
-            {(dataInicio || dataFim) && (
-              <Button variant="ghost" size="sm" onClick={clearFilters}>
-                <Filter className="h-4 w-4 mr-1" /> Limpar
-              </Button>
-            )}
+            <p className="text-sm text-muted-foreground">Período: {new Date(dataInicio + 'T00:00:00').toLocaleDateString('pt-BR')} a {new Date(dataFim + 'T00:00:00').toLocaleDateString('pt-BR')}</p>
             <div className="ml-auto">
               <Button variant="outline" size="sm" onClick={exportPdf}>
                 <FileText className="h-4 w-4 mr-1" /> Exportar Extrato PDF

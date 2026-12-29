@@ -1,5 +1,5 @@
 import { useAcoesModulo } from '@/hooks/useAcoesModulo';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -10,19 +10,17 @@ import AnexoPreviewDialog, { AnexoPreviewTarget } from '@/components/AnexoPrevie
 import { useObrasFinanceiro } from '@/features/financeiro/hooks/useObrasFinanceiro';
 import { useReceitas } from '@/features/financeiro/hooks/useReceitas';
 import { useDespesas } from '@/features/financeiro/hooks/useDespesas';
-import { useParcelasEmAberto } from '@/features/financeiro/hooks/useParcelasEmAberto';
 import { usePagamentoDespesa } from '@/features/financeiro/hooks/usePagamentoDespesa';
 import PagarDespesaDialog from '@/features/financeiro/components/PagarDespesaDialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useParcelasRecebidas } from '@/features/financeiro/hooks/useParcelas';
 import { useAnexosFinanceiro } from '@/features/financeiro/hooks/useAnexosFinanceiro';
 import { useFinanceiroMutations } from '@/features/financeiro/hooks/useFinanceiroMutations';
-import { resumoCaixa } from '@/features/financeiro/utils';
 import { gerarRelatorioNotas } from '@/features/financeiro/relatorioNotas';
 import { downloadAnexo } from '@/features/financeiro/anexoDownload';
 
-import ResumoFinanceiro from '@/features/financeiro/components/ResumoFinanceiro';
-import FiltrosFinanceiro from '@/features/financeiro/components/FiltrosFinanceiro';
+import BarraFiltrosFinanceiro from '@/features/financeiro/components/BarraFiltrosFinanceiro';
+import { lerFiltrosFinanceiros, salvarFiltrosFinanceiros, periodoFinanceiro, nomeCentro } from '@/features/financeiro/filtros';
 import ErroCarregamento from '@/features/financeiro/components/ErroCarregamento';
 import TabelaSkeleton from '@/features/financeiro/components/TabelaSkeleton';
 import TabelaReceitas from '@/features/financeiro/components/TabelaReceitas';
@@ -40,14 +38,20 @@ import SaldoParcelaDialog from '@/features/financeiro/components/SaldoParcelaDia
 import ConfirmarExclusaoDialog from '@/features/financeiro/components/ConfirmarExclusaoDialog';
 import type { DespesaComObra, Parcela, ReceitaComObra, TipoRegistroAnexo } from '@/features/financeiro/types';
 
+const VisaoGeralFinanceiro = lazy(() => import('@/features/financeiro/components/VisaoGeralFinanceiro'));
+
 export default function Financeiro() {
-  const { role } = useAuth();
+  const { role, user } = useAuth();
   const { podeCriar, podeEditar } = useAcoesModulo('financeiro');
-  const isAdmin = role === 'admin';
+  const isAdmin = role === 'admin' || role === 'super_admin';
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const [filterObra, setFilterObra] = useState('all');
-  const [aba, setAba] = useState(() => (searchParams.get('aba') === 'receitas' ? 'receitas' : 'extrato'));
+  const [filtros, setFiltros] = useState(() => lerFiltrosFinanceiros(user?.id ?? ''));
+  const filterObra = filtros.centro;
+  const setFilterObra = (centro: string) => setFiltros(prev => ({ ...prev, centro }));
+  const periodo = periodoFinanceiro(filtros.periodo, undefined, filtros.inicio, filtros.fim);
+  const periodoValido = !!periodo.inicio && !!periodo.fim && periodo.inicio <= periodo.fim;
+  const [aba, setAba] = useState(() => (searchParams.get('aba') === 'receitas' ? 'receitas' : 'visao'));
   const [expandedReceita, setExpandedReceita] = useState<string | null>(() => searchParams.get('receita'));
   const [destaqueParcelaId, setDestaqueParcelaId] = useState<string | null>(() => searchParams.get('parcela'));
   // Obra vinda do link: aplicada só quando a lista de obras estiver carregada.
@@ -90,59 +94,72 @@ export default function Financeiro() {
     if (obras.some((o) => o.id === obraDoLink)) setFilterObra(obraDoLink);
     setObraDoLink(null);
   }, [obraDoLink, obrasReady, obras]);
-  const scope = { filterObra, obras, obrasReady };
+  useEffect(() => {
+    if (user && !obraDoLink) salvarFiltrosFinanceiros(user.id, filtros);
+  }, [filtros, user, obraDoLink]);
+  useEffect(() => {
+    if (obrasReady && !obraDoLink && !['todos', 'administrativo'].includes(filterObra) && !obras.some(o => o.id === filterObra)) {
+      setFiltros(prev => ({ ...prev, centro: 'todos' }));
+    }
+  }, [obrasReady, obraDoLink, obras, filterObra]);
+  const scope = { filterObra, obras, obrasReady, enabled: aba !== 'visao' };
   const receitasQuery = useReceitas(scope);
   const despesasQuery = useDespesas(scope);
-  const recebidasQuery = useParcelasRecebidas(scope);
-  const abertasQuery = useParcelasEmAberto(scope);
+  const recebidasQuery = useParcelasRecebidas({ ...scope, enabled: aba === 'extrato' });
   const { anexos } = useAnexosFinanceiro();
   const m = useFinanceiroMutations();
 
   const { receitas } = receitasQuery;
   const { despesas } = despesasQuery;
+  const anexosDoCentro = anexos.filter(a => a.tipo_registro === 'receita' ? receitas.some(r => r.id === a.registro_id) : despesas.some(d => d.id === a.registro_id));
+  const exportarNotas = async () => {
+    const [r, d] = await Promise.all([receitasQuery.refetch(), despesasQuery.refetch()]);
+    if (r.isError || d.isError) return;
+    const rs = r.data ?? [], ds = d.data ?? [];
+    const documentos = anexos.filter(a => a.tipo_registro === 'receita' ? rs.some(x => x.id === a.registro_id) : ds.some(x => x.id === a.registro_id));
+    gerarRelatorioNotas(documentos, rs, ds);
+  };
 
-  const caixa = resumoCaixa(recebidasQuery.parcelasRecebidas, despesas, abertasQuery.parcelasEmAberto);
-  const carregando = obrasLoading || receitasQuery.isLoading || despesasQuery.isLoading || recebidasQuery.isLoading || abertasQuery.isLoading;
-  const erro = receitasQuery.isError || despesasQuery.isError || recebidasQuery.isError || abertasQuery.isError;
+  const carregando = obrasLoading || receitasQuery.isLoading || despesasQuery.isLoading || (aba === 'extrato' && recebidasQuery.isLoading);
+  const erro = aba !== 'visao' && (receitasQuery.isError || despesasQuery.isError || (aba === 'extrato' && recebidasQuery.isError));
 
-  const recarregar = () => { receitasQuery.refetch(); despesasQuery.refetch(); recebidasQuery.refetch(); abertasQuery.refetch(); };
+  const recarregar = () => { receitasQuery.refetch(); despesasQuery.refetch(); if (aba === 'extrato') recebidasQuery.refetch(); };
 
   return (
     <div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
         <h1 className="text-2xl md:text-3xl font-display font-bold">Financeiro</h1>
-        <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => gerarRelatorioNotas(anexos, receitas, despesas)}>
+        <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={exportarNotas}>
           <FileText className="h-4 w-4 mr-1" /> Relatório Notas Fiscais
         </Button>
       </div>
 
-      <ResumoFinanceiro
-        totalReceitas={caixa.recebido}
-        totalDespesas={caixa.pago}
-        saldo={caixa.saldo}
-        aReceber={caixa.aReceber}
-        aPagar={caixa.aPagar}
-        loading={carregando}
-      />
-
-      <FiltrosFinanceiro obras={obras} value={filterObra} onChange={setFilterObra} />
+      <BarraFiltrosFinanceiro obras={obras} filtros={filtros} onChange={setFiltros} />
+      {!periodoValido && <p className="mb-4 text-sm text-destructive" role="alert">Informe um período válido: início não pode ser posterior ao fim.</p>}
 
       {erro ? (
         <ErroCarregamento onRetry={recarregar} />
       ) : (
         <Tabs value={aba} onValueChange={setAba}>
-          <TabsList className="mb-6">
-            <TabsTrigger value="extrato"><BarChart3 className="h-4 w-4 mr-1" />Extrato</TabsTrigger>
+          <div className="mb-6 overflow-x-auto"><TabsList className="w-max">
+            <TabsTrigger value="visao"><BarChart3 className="h-4 w-4 mr-1" />Visão Geral</TabsTrigger>
             <TabsTrigger value="receitas">Receitas ({receitas.length})</TabsTrigger>
             <TabsTrigger value="despesas">Despesas ({despesas.length})</TabsTrigger>
+            <TabsTrigger value="extrato">Extrato</TabsTrigger>
             <TabsTrigger value="notas">Notas Fiscais</TabsTrigger>
-          </TabsList>
+          </TabsList></div>
+
+          <TabsContent value="visao">
+            {periodoValido && <Suspense fallback={<TabelaSkeleton />}><VisaoGeralFinanceiro inicio={periodo.inicio} fim={periodo.fim} centro={filterObra} /></Suspense>}
+          </TabsContent>
 
           <TabsContent value="extrato">
             {carregando ? (
               <TabelaSkeleton />
             ) : (
               <ExtratoFinanceiro
+                dataInicio={periodo.inicio}
+                dataFim={periodo.fim}
                 parcelasRecebidas={recebidasQuery.parcelasRecebidas}
                 despesas={despesas.map((d) => ({
                   id: d.id,
@@ -151,7 +168,7 @@ export default function Financeiro() {
                   status: d.status,
                   data_pagamento: d.data_pagamento,
                   descricao: d.descricao,
-                  obra_nome: d.obras?.nome || '—',
+                  obra_nome: nomeCentro(d.obra_id, d.obras?.nome),
                 }))}
               />
             )}
@@ -206,10 +223,10 @@ export default function Financeiro() {
 
           <TabsContent value="notas">
             <NotasFiscaisTab
-              anexos={anexos}
+              anexos={anexosDoCentro}
               receitas={receitas}
               despesas={despesas}
-              onExportar={() => gerarRelatorioNotas(anexos, receitas, despesas)}
+              onExportar={() => gerarRelatorioNotas(anexosDoCentro, receitas, despesas)}
               onPreviewAnexo={setPreviewAnexo}
             />
           </TabsContent>

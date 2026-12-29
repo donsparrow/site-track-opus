@@ -1,12 +1,11 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { toast } from 'sonner';
 import { downloadPdf } from '@/lib/pdfDownload';
 import { fmt } from './utils';
 import type { DespesaComObra, FinanceiroAnexo, ReceitaComObra } from './types';
+import { nomeCentro } from './filtros';
 
 /** Gera o relatório contábil de notas fiscais/boletos anexados. */
-export function gerarRelatorioNotas(
+export async function gerarRelatorioNotas(
   anexos: FinanceiroAnexo[],
   receitas: ReceitaComObra[],
   despesas: DespesaComObra[],
@@ -23,7 +22,7 @@ export function gerarRelatorioNotas(
     const isReceita = a.tipo_registro === 'receita';
     return {
       tipo: isReceita ? 'Receita' : 'Despesa',
-      obra: ref?.obras?.nome || '—',
+      obra: ref ? nomeCentro(ref.obra_id, ref.obras?.nome) : '—',
       descricao: ref?.descricao || '—',
       valor: isReceita ? Number(receita?.valor_total || 0) : Number(despesa?.valor || 0),
       data: (isReceita ? receita?.created_at?.split('T')[0] : despesa?.data) || '',
@@ -32,6 +31,7 @@ export function gerarRelatorioNotas(
     };
   });
 
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
   const doc = new jsPDF();
   doc.setFontSize(16);
   doc.text('Relatório de Notas Fiscais', 14, 20);

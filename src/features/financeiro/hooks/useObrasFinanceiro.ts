@@ -10,9 +10,9 @@ import type { ObraOption } from '../types';
  * Mantém exatamente a mesma regra do `useObrasFiltered` usada hoje.
  */
 export function useFinanceiroScope() {
-  const { empresaId } = useAuth();
+  const { empresaId, user, role } = useAuth();
   const { allowedObraIds, loading: obrasFilterLoading } = useObrasFiltered();
-  return { empresaId, allowedObraIds, obrasFilterLoading };
+  return { empresaId, user, role, allowedObraIds, obrasFilterLoading };
 }
 
 export function useObrasFinanceiro() {

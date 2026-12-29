@@ -19,6 +19,7 @@ export function usePagamentoDespesa() {
     },
     onSuccess: async (_, input) => {
       await Promise.all([
+        qc.invalidateQueries({ queryKey: financeiroPrefixes.visaoGeral }),
         qc.invalidateQueries({ queryKey: financeiroPrefixes.despesas }),
         qc.invalidateQueries({ queryKey: ['dashboard'] }),
       ]);

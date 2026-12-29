@@ -16,7 +16,7 @@ const navItemsAll = [
   { to: '/empresas', label: 'Empresas', icon: Building2, roles: ['super_admin'] },
   { to: '/obras', label: 'Obras', icon: HardHat, roles: ['admin', 'trabalhador', 'cliente', 'sindico', 'super_admin'] },
   { to: '/clientes', label: 'Clientes', icon: UserCircle, roles: ['admin', 'trabalhador', 'sindico', 'cliente', 'super_admin'] },
-  { to: '/financeiro', label: 'Financeiro', icon: Wallet, roles: ['admin', 'trabalhador', 'super_admin'] },
+  { to: '/financeiro', label: 'Financeiro', icon: Wallet, roles: ['admin', 'super_admin'] },
   { to: '/diario', label: 'Diário de Obra', icon: ClipboardList, roles: ['admin', 'trabalhador', 'super_admin'] },
   { to: '/cronograma', label: 'Cronograma', icon: CalendarRange, roles: ['admin', 'trabalhador', 'cliente', 'sindico', 'super_admin'] },
   { to: '/relatorios', label: 'Relatórios', icon: FileText, roles: ['admin', 'trabalhador', 'cliente', 'sindico', 'super_admin'] },

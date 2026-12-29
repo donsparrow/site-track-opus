@@ -1,3 +1,4 @@
+import { nomeCentro } from '../filtros';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -71,7 +72,7 @@ export default function NotasFiscaisTab({ anexos, receitas, despesas, onExportar
                     <TableCell>
                       <Badge variant={isReceita ? 'default' : 'secondary'}>{isReceita ? 'Receita' : 'Despesa'}</Badge>
                     </TableCell>
-                    <TableCell>{(receita || despesa)?.obras?.nome || '—'}</TableCell>
+                    <TableCell>{nomeCentro((receita || despesa)!.obra_id, (receita || despesa)?.obras?.nome)}</TableCell>
                     <TableCell className="font-medium">{(receita || despesa)?.descricao || '—'}</TableCell>
                     <TableCell>{fmt(valor)}</TableCell>
                     <TableCell>{fmtData(data)}</TableCell>
@@ -88,7 +89,7 @@ export default function NotasFiscaisTab({ anexos, receitas, despesas, onExportar
                   </TableRow>
                 );
               })}
-              {anexos.length === 0 && (
+              {documentos.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                     Nenhum documento anexado encontrado
@@ -101,12 +102,12 @@ export default function NotasFiscaisTab({ anexos, receitas, despesas, onExportar
 <div className="md:hidden space-y-3 p-3">
 {documentos.map(({ a, receita, despesa, isReceita, valor, data }) => <Card key={a.id}><CardContent className="p-4 space-y-2">
 <h3 className="font-semibold break-words">{(receita || despesa)?.descricao || '—'}</h3>
-<p className="text-sm break-words">Obra: {(receita || despesa)?.obras?.nome || '—'}</p>
+<p className="text-sm break-words">Obra: {nomeCentro((receita || despesa)!.obra_id, (receita || despesa)?.obras?.nome)}</p>
 <p className="text-sm">{isReceita ? 'Receita' : 'Despesa'}: {fmt(valor)} · {fmtData(data)}</p>
 <p className="text-sm break-words">{a.tipo_anexo === 'nota_fiscal' ? 'Nota Fiscal' : 'Boleto'}: {a.nome_arquivo}</p>
 {renderActions(a)}
 </CardContent></Card>)}
-{anexos.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Nenhum documento anexado encontrado</p>}
+{documentos.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Nenhum documento anexado encontrado</p>}
 </div>
         </CardContent>
       </Card>

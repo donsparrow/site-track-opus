@@ -3,6 +3,10 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { funcionariosPrefixes } from '../queryKeys';
+import { financeiroPrefixes } from '@/features/financeiro/queryKeys';
+import { useState } from 'react';
+
+export const AVISO_FECHAMENTO_LEGADO = 'Este fechamento é anterior à atualização do Financeiro. As despesas de mão de obra dele NÃO serão removidas automaticamente. Exclua-as no Financeiro antes de fechar a quinzena de novo, para não duplicar.';
 
 export interface DetalheObra {
   obra_id: string | null;
@@ -67,7 +71,8 @@ export interface CriarFechamentoInput {
 
 export function useFechamentosMutations() {
   const qc = useQueryClient();
-  const { empresaId } = useAuth();
+  const { empresaId, isAdmin } = useAuth();
+  const [confirmacaoLegada, setConfirmacaoLegada] = useState<string | null>(null);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: fechamentosKeys.prefix });
 
@@ -99,6 +104,8 @@ export function useFechamentosMutations() {
     onSuccess: () => {
       toast.success('Quinzena fechada e despesas lançadas no Financeiro');
       invalidate();
+      qc.invalidateQueries({ queryKey: financeiroPrefixes.despesas });
+      qc.invalidateQueries({ queryKey: financeiroPrefixes.visaoGeral });
       qc.invalidateQueries({ queryKey: funcionariosPrefixes.lancamentos });
       qc.invalidateQueries({ queryKey: funcionariosPrefixes.adiantamentos });
     },
@@ -106,16 +113,37 @@ export function useFechamentosMutations() {
   });
 
   const reabrir = useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async (input: string | { id: string; confirmado: true }) => {
+      const id = typeof input === 'string' ? input : input.id;
+      if (!isAdmin) throw new Error('Somente o diretor ou administrador pode reabrir fechamentos.');
+      const [vinculos, fechamento] = await Promise.all([
+        supabase.from('despesas').select('id', { count: 'exact', head: true }).eq('fechamento_id', id),
+        supabase.from('funcionario_fechamentos').select('valor_liquido').eq('id', id).single(),
+      ]);
+      if (vinculos.error) throw vinculos.error;
+      if (fechamento.error) throw fechamento.error;
+      if (vinculos.count === null) throw new Error('Não foi possível conferir as despesas do fechamento.');
+      if (vinculos.count === 0 && Number(fechamento.data.valor_liquido) > 0 && typeof input === 'string') {
+        setConfirmacaoLegada(id);
+        return { cancelado: true, vinculadas: 0 };
+      }
       const { error } = await supabase
         .from('funcionario_fechamentos')
         .update({ status: 'reaberto' })
         .eq('id', id);
       if (error) throw error;
+      return { cancelado: false, vinculadas: vinculos.count };
     },
-    onSuccess: () => { toast.success('Fechamento reaberto — o ponto do período pode ser editado'); invalidate(); },
+    onSuccess: ({ cancelado, vinculadas }) => {
+      if (cancelado) return;
+      setConfirmacaoLegada(null);
+      toast.success(vinculadas > 0 ? 'Fechamento reaberto — as despesas vinculadas foram removidas e serão recriadas ao fechar de novo.' : 'Fechamento reaberto — o ponto do período pode ser editado');
+      invalidate();
+      qc.invalidateQueries({ queryKey: financeiroPrefixes.despesas });
+      qc.invalidateQueries({ queryKey: financeiroPrefixes.visaoGeral });
+    },
     onError: (e) => toast.error(`Erro ao reabrir: ${e instanceof Error ? e.message : 'desconhecido'}`),
   });
 
-  return { fechar, reabrir };
+  return { fechar, reabrir, confirmacaoLegada, cancelarReabertura: () => setConfirmacaoLegada(null) };
 }

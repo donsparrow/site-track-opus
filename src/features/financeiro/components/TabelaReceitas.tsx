@@ -1,3 +1,4 @@
+import { nomeCentro } from '../filtros';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -177,7 +178,7 @@ export default function TabelaReceitas({
                     <TableCell className="font-medium">
                       <div className="flex flex-wrap items-center gap-2">{r.descricao}{renderSaldoBadge(r)}</div>
                     </TableCell>
-                    <TableCell>{r.obras?.nome || '—'}</TableCell>
+                    <TableCell>{nomeCentro(r.obra_id, r.obras?.nome)}{r.obra_id === null && r.cliente_nome && <p className="text-xs text-muted-foreground">{r.cliente_nome}</p>}</TableCell>
                     <TableCell className="data-tech text-success font-medium">{fmt(Number(r.valor_total))}</TableCell>
                     <TableCell className="capitalize">{r.forma_pagamento}</TableCell>
                     <TableCell className="data-tech">{r.numero_parcelas}x</TableCell>
@@ -251,7 +252,7 @@ export default function TabelaReceitas({
  {receitas.map((r) => (
  <Card key={r.id}><CardContent className="p-4 space-y-3">
  <h3 className="font-semibold break-words">{r.descricao}</h3>{renderSaldoBadge(r)}
- <div className="space-y-1 text-sm break-words"><p>Obra: {r.obras?.nome || '—'}</p><p className="text-success font-medium">Valor: {fmt(Number(r.valor_total))}</p><p className="capitalize">{r.forma_pagamento} · {r.numero_parcelas}x</p></div>
+ <div className="space-y-1 text-sm break-words"><p>Obra: {nomeCentro(r.obra_id, r.obras?.nome)}</p>{r.obra_id === null && r.cliente_nome && <p>Cliente: {r.cliente_nome}</p>}<p className="text-success font-medium">Valor: {fmt(Number(r.valor_total))}</p><p className="capitalize">{r.forma_pagamento} · {r.numero_parcelas}x</p></div>
  {renderAttachments(r)}{canEdit && renderActions(r)}
 <Button variant="outline" size="sm" aria-expanded={expandedReceita === r.id} onClick={() => onToggleReceita(r.id)}>{expandedReceita === r.id ? 'Ocultar parcelas' : 'Ver parcelas'}</Button>{expandedReceita === r.id && <div className="space-y-2">{renderSaldoAviso(r)}
 {parcelas.map(p => <Card key={p.id} data-parcela-id={p.id} className={`transition-all duration-500 ${classeDestaque(p.id)}`}><CardContent className="p-3 space-y-2">

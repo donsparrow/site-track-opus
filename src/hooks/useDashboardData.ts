@@ -52,6 +52,7 @@ export function rotaParcelaFinanceiro(p: ParcelaItem): string {
 }
 
 export interface DespesaItem {
+  status?: string;
   id?: string;
   valor: number;
   tipo: string;
@@ -144,7 +145,7 @@ export function useDashboardData(): DashboardData {
 
       const [recRes, despRes, ferRes, diaRes, atvRes] = await Promise.all([
         supabase.from('receitas').select('id, valor_total, obra_id, numero_parcelas').in('obra_id', obraIds),
-        supabase.from('despesas').select('id, valor, obra_id, tipo, data, data_vencimento').in('obra_id', obraIds),
+        supabase.from('despesas').select('id, valor, obra_id, tipo, data, data_vencimento, status').in('obra_id', obraIds),
         supabase.from('ferramentas').select('id, nome, numero_cadastro, status, tipo, obra_id'),
         supabase.from('diario_obra').select('id, data, obra_id').in('obra_id', obraIds).order('data', { ascending: false }).limit(20),
         supabase.from('cronograma_atividades').select('id, nome_atividade, data_fim, status, percentual_concluido, cronograma_id, cronograma!inner(obra_id)').limit(200),

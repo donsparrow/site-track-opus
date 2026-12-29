@@ -33,9 +33,10 @@ it('uma resposta sem registro atualizado não produz sucesso', async () => {
  await expect(options().mutationFn({ id: 'd1', acao: 'desfazer' })).rejects.toThrow('Nenhum registro');
  expect(mocks.success).not.toHaveBeenCalled();
 });
-it('pagar e desfazer invalidam despesas do Financeiro e Dashboard', async () => {
+it('pagar e desfazer invalidam a Visão Geral, despesas do Financeiro e Dashboard', async () => {
  for (const acao of ['pagar', 'desfazer']) await options().onSuccess(undefined, { acao });
  expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ['despesas'] });
  expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ['dashboard'] });
- expect(mocks.invalidate).toHaveBeenCalledTimes(4);
+ expect(mocks.invalidate).toHaveBeenCalledWith({ queryKey: ['financeiro-visao-geral'] });
+ expect(mocks.invalidate).toHaveBeenCalledTimes(6);
 });

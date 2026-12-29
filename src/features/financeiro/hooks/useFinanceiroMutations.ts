@@ -55,6 +55,7 @@ export function useFinanceiroMutations() {
 
   const invalidateListas = () =>
     invalidate([
+      financeiroPrefixes.visaoGeral,
       financeiroPrefixes.receitas,
       financeiroPrefixes.despesas,
       financeiroPrefixes.parcelas,

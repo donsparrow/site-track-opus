@@ -1,3 +1,4 @@
+import { nomeCentro } from '../filtros';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -49,9 +50,9 @@ export default function TabelaDespesas({
   const renderStatus = (d: DespesaComObra) => {
     const status = statusDespesa(d);
     const labels = { paga: 'Paga', vencida: 'Vencida', vence_hoje: 'Vence hoje', pendente: 'Pendente', sem_vencimento: 'Pendente · sem vencimento' };
-    const cor = status === 'paga' ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-      : status === 'vencida' ? 'border-red-200 bg-red-50 text-red-700'
-      : status === 'vence_hoje' ? 'border-amber-200 bg-amber-50 text-amber-700' : '';
+    const cor = status === 'paga' ? 'border-success/30 bg-success/10 text-success'
+      : status === 'vencida' ? 'border-destructive/30 bg-destructive/10 text-destructive'
+      : status === 'vence_hoje' ? 'border-warning/30 bg-warning/10 text-warning' : '';
     return <div><Badge variant="outline" className={cor}>{labels[status]}</Badge>
       {status === 'paga' && <p className="text-xs text-muted-foreground mt-1">{fmtData(d.data_pagamento)}</p>}</div>;
   };
@@ -100,7 +101,7 @@ export default function TabelaDespesas({
               {despesas.map((d) => (
                 <TableRow key={d.id}>
                   <TableCell className="font-medium">{d.descricao}</TableCell>
-                  <TableCell>{d.obras?.nome || '—'}</TableCell>
+                  <TableCell>{nomeCentro(d.obra_id, d.obras?.nome)}</TableCell>
                   <TableCell><Badge variant="secondary">{tipoLabels[d.tipo] || d.tipo}</Badge></TableCell>
                   <TableCell className="data-tech text-destructive font-medium">{fmt(Number(d.valor))}</TableCell>
                   <TableCell className="data-tech">{fmtData(d.data)}</TableCell>
@@ -137,7 +138,7 @@ export default function TabelaDespesas({
  {despesas.map((d) => (
  <Card key={d.id}><CardContent className="p-4 space-y-3">
  <h3 className="font-semibold break-words">{d.descricao}</h3>
- <div className="space-y-1 text-sm break-words"><p>Obra: {d.obras?.nome || '—'}</p><p className="text-destructive font-medium">Valor: {fmt(Number(d.valor))}</p><p>Vencimento: {fmtData(d.data_vencimento)}</p></div>
+ <div className="space-y-1 text-sm break-words"><p>Obra: {nomeCentro(d.obra_id, d.obras?.nome)}</p><p className="text-destructive font-medium">Valor: {fmt(Number(d.valor))}</p><p>Vencimento: {fmtData(d.data_vencimento)}</p></div>
  {renderStatus(d)}{renderAttachments(d)}{canEdit && renderActions(d)}
  </CardContent></Card>
  ))}

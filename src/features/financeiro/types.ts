@@ -21,7 +21,8 @@ export type DespesaComObra = Despesa & { obras: { nome: string } | null };
 export type ParcelaComReceita = Parcela & {
   receitas: {
     descricao: string;
-    obra_id: string;
+    obra_id: string | null;
+    cliente_nome?: string | null;
     obras: { nome: string } | null;
   } | null;
 };
