@@ -53,3 +53,6 @@
 
 - [x] Financeiro Fase 3C: A Receber (Parcelas/Contratos) e A Pagar com chips, badges, busca, revisão e ações mobile; preservar links e módulos protegidos.
 - [x] Conectar baixas múltiplas e encerramento à função existente; 109 testes e oito verificações no navegador com dados simulados (centro, baixa/erro/retry, revisão, recorrência, mobile claro/escuro e link legado), sem migrations ou gravações reais.
+
+- [x] Financeiro Fase 4A: criar DRE, rentabilidade de obras e fluxo de caixa via migration e tipos; preservar dados, RLS, triggers e funções anteriores.
+- [x] Conferir cálculos e isolamento: 22 testes isolados passaram; hashes de dados, políticas e funções anteriores idênticos; três funções presentes com STABLE/SECURITY INVOKER e execute exclusivo authenticated. Revisão independente sem críticos/altos. Consulta admin real indisponível: sessão própria não encontrada; nenhuma conta criada.

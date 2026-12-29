@@ -2731,6 +2731,23 @@ export type Database = {
         Returns: number
       }
       excluir_pdf_assinado: { Args: { _id: string }; Returns: undefined }
+      financeiro_dre: {
+        Args: { _ano: number; _centro: string; _regime: string }
+        Returns: Json
+      }
+      financeiro_fluxo_caixa: {
+        Args: {
+          _centro: string
+          _fim: string
+          _inicio: string
+          _previstos: boolean
+        }
+        Returns: Json
+      }
+      financeiro_rentabilidade_obras: {
+        Args: { _centro: string }
+        Returns: Json
+      }
       financeiro_visao_geral: {
         Args: { _centro: string; _fim: string; _inicio: string }
         Returns: Json

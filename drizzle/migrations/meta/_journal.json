@@ -204,6 +204,13 @@
       "when": 1798579262396,
       "tag": "0028_financeiro_empresa_grupos_revisao_recebimento",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798584168608,
+      "tag": "0029_financeiro_dre_rentabilidade_fluxo",
+      "breakpoints": true
     }
   ]
 }
