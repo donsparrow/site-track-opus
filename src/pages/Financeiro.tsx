@@ -27,8 +27,7 @@ import TabelaReceitas from '@/features/financeiro/components/TabelaReceitas';
 import TabelaDespesas from '@/features/financeiro/components/TabelaDespesas';
 import NotasFiscaisTab from '@/features/financeiro/components/NotasFiscaisTab';
 import ExtratoFinanceiro from '@/features/financeiro/components/ExtratoFinanceiro';
-import NovaReceitaDialog from '@/features/financeiro/components/NovaReceitaDialog';
-import NovaDespesaDialog from '@/features/financeiro/components/NovaDespesaDialog';
+import NovoLancamentoDialog from '@/features/financeiro/components/NovoLancamentoDialog';
 import AnexoUploadDialog from '@/features/financeiro/components/AnexoUploadDialog';
 import EditarReceitaDialog from '@/features/financeiro/components/EditarReceitaDialog';
 import EditarParcelaDialog from '@/features/financeiro/components/EditarParcelaDialog';
@@ -58,8 +57,7 @@ export default function Financeiro() {
   const [obraDoLink, setObraDoLink] = useState<string | null>(() => searchParams.get('obra'));
   const [previewAnexo, setPreviewAnexo] = useState<AnexoPreviewTarget | null>(null);
 
-  const [receitaOpen, setReceitaOpen] = useState(false);
-  const [despesaOpen, setDespesaOpen] = useState(false);
+  const [lancamentoOpen, setLancamentoOpen] = useState(false);
   const [anexoAlvo, setAnexoAlvo] = useState<{ id: string; tipo: TipoRegistroAnexo } | null>(null);
   const [editReceita, setEditReceita] = useState<ReceitaComObra | null>(null);
   const [editParcela, setEditParcela] = useState<Parcela | null>(null);
@@ -134,7 +132,7 @@ export default function Financeiro() {
         </Button>
       </div>
 
-      <BarraFiltrosFinanceiro obras={obras} filtros={filtros} onChange={setFiltros} />
+      <BarraFiltrosFinanceiro obras={obras} filtros={filtros} onChange={setFiltros} podeCriar={podeCriar} onNovoLancamento={() => setLancamentoOpen(true)} />
       {!periodoValido && <p className="mb-4 text-sm text-destructive" role="alert">Informe um período válido: início não pode ser posterior ao fim.</p>}
 
       {erro ? (
@@ -187,7 +185,6 @@ export default function Financeiro() {
                 expandedReceita={expandedReceita}
                 destaqueParcelaId={destaqueParcelaId}
                 onToggleReceita={(id) => setExpandedReceita((prev) => (prev === id ? null : id))}
-                onNovaReceita={() => setReceitaOpen(true)}
                 onEditarReceita={setEditReceita}
                 onExcluirReceita={setExcluirReceitaId}
                 onEditarParcela={setEditParcela}
@@ -208,11 +205,9 @@ export default function Financeiro() {
                 despesas={despesas}
                 anexos={anexos}
                 canEdit={podeEditar}
-                canCreate={podeCriar}
                 isAdmin={isAdmin}
                 onPagarDespesa={setPagarDespesaAlvo}
                 onDesfazerPagamento={setDesfazerPagamentoAlvo}
-                onNovaDespesa={() => setDespesaOpen(true)}
                 onEditarDespesa={setEditDespesa}
                 onExcluirDespesa={setExcluirDespesaId}
                 onAnexar={(id) => setAnexoAlvo({ id, tipo: 'despesa' })}
@@ -260,8 +255,7 @@ export default function Financeiro() {
         onDownload={downloadAnexo}
       />
 
-      <NovaReceitaDialog open={receitaOpen} onOpenChange={setReceitaOpen} />
-      <NovaDespesaDialog open={despesaOpen} onOpenChange={setDespesaOpen} />
+      {podeCriar && lancamentoOpen && <NovoLancamentoDialog obras={obras} centro={filterObra} onClose={() => setLancamentoOpen(false)} />}
 
       <AnexoUploadDialog
         open={!!anexoAlvo}
@@ -280,6 +274,7 @@ export default function Financeiro() {
 
       <EditarReceitaDialog
         receita={editReceita}
+        pending={m.editarReceita.isPending}
         open={!!editReceita}
         onOpenChange={(o) => { if (!o) setEditReceita(null); }}
         onSubmit={(values) => {
@@ -314,6 +309,7 @@ export default function Financeiro() {
 
       <EditarDespesaDialog
         despesa={editDespesa}
+        pending={m.editarDespesa.isPending}
         open={!!editDespesa}
         onOpenChange={(o) => { if (!o) setEditDespesa(null); }}
         onSubmit={(values) => {

@@ -3,7 +3,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Pencil, Plus, Trash2, Upload, MoreHorizontal, Undo2 } from 'lucide-react';
+import { Pencil, Trash2, Upload, MoreHorizontal, Undo2 } from 'lucide-react';
 import type { AnexoPreviewTarget } from '@/components/AnexoPreviewDialog';
 import AnexosInline from './AnexosInline';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -14,11 +14,9 @@ interface Props {
   despesas: DespesaComObra[];
   anexos: FinanceiroAnexo[];
   canEdit: boolean;
-  canCreate?: boolean;
   isAdmin: boolean;
   onPagarDespesa: (d: DespesaComObra) => void;
   onDesfazerPagamento: (d: DespesaComObra) => void;
-  onNovaDespesa: () => void;
   onEditarDespesa: (d: DespesaComObra) => void;
   onExcluirDespesa: (id: string) => void;
   onAnexar: (registroId: string) => void;
@@ -26,7 +24,7 @@ interface Props {
 }
 
 export default function TabelaDespesas({
-  despesas, anexos, canEdit, canCreate = canEdit, isAdmin, onNovaDespesa, onEditarDespesa, onExcluirDespesa, onAnexar, onPreviewAnexo, onPagarDespesa, onDesfazerPagamento,
+  despesas, anexos, canEdit, isAdmin, onEditarDespesa, onExcluirDespesa, onAnexar, onPreviewAnexo, onPagarDespesa, onDesfazerPagamento,
 }: Props) {
   const renderActions = (d: DespesaComObra) => (
     <div className="flex items-center gap-1 flex-wrap">
@@ -72,11 +70,6 @@ export default function TabelaDespesas({
     <>
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-lg font-display font-semibold">Despesas</h2>
-        {canCreate && (
-          <Button onClick={onNovaDespesa} size="sm" className="bg-accent text-accent-foreground hover:bg-accent/90">
-            <Plus className="h-4 w-4 mr-1" /> Nova Despesa
-          </Button>
-        )}
       </div>
       <Card>
         <CardContent className="p-0">

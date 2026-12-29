@@ -46,3 +46,7 @@
 
 - [x] Financeiro Fase 3A: filtro por empresa, grupos de despesas, revisão legada, encerramento de recorrência e receita recebida; somente banco e tipos, sem telas.
 - [x] Testar regras em banco isolado (24 testes); hashes de despesas/parcelas, políticas e automações preservados; revisão independente sem achados críticos/altos. Revisão pendente: 1 despesa / R$ 1.300,00; status e totais preservados.
+
+- [x] Financeiro Fase 3B: botão único e diálogo com receita/despesa, centros, categorias, parcelas/recorrências e anexos; sem migrations.
+- [x] Atualizar edição de categoria/centro e dados do cliente avulso, preservando lançamentos automáticos e regras de parcelas.
+- [x] Testar geração, validação, gravações, permissões e layout desktop/celular: 93 testes; 11 verificações no navegador com contexto/gravações simulados, anexos/erro/retry e claro/escuro, sem alterar dados reais ou criar contas. Revisão independente sem achados críticos/altos.

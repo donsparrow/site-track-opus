@@ -12,7 +12,7 @@ export default function FormaPagamentoSelect({ value, onChange, label = 'Forma d
     <div>
       <Label>{label}</Label>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label={label}><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="pix">PIX</SelectItem>
           <SelectItem value="boleto">Boleto</SelectItem>

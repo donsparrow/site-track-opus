@@ -11,6 +11,9 @@ interface EditarReceitaInput {
   descricao: string;
   valor_total: number;
   observacoes: string | null;
+  categoria_id?: string;
+  cliente_nome?: string;
+  cliente_documento?: string;
 }
 
 interface EditarParcelaInput {
@@ -30,6 +33,8 @@ interface ReceberParcelaInput {
 
 interface EditarDespesaInput {
   original: DespesaComObra;
+  categoria_id?: string;
+  obra_id?: string | null;
   valor: number;
   descricao: string;
   data: string;
@@ -450,6 +455,7 @@ export function useFinanceiroMutations() {
   });
 
   return {
+    anexarAoRegistro,
     criarReceita,
     editarReceita,
     excluirReceita,

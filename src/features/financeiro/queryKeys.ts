@@ -1,6 +1,7 @@
 /** Query keys hierárquicas do módulo Financeiro. */
 export const financeiroKeys = {
   all: ['financeiro'] as const,
+  categorias: (userId: string, role: string | null, empresaId: string | null) => ['financeiro-categorias', userId, role, empresaId] as const,
   visaoGeral: (userId: string, role: string | null, inicio: string, fim: string, centro: string) =>
     ['financeiro-visao-geral', userId, role, inicio, fim, centro] as const,
   obras: (empresaId: string | null) => ['obras-financeiro', empresaId] as const,

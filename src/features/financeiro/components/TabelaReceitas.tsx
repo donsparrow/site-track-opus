@@ -4,7 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Check, ChevronDown, ChevronRight, Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Pencil, Trash2, Upload } from 'lucide-react';
 import type { AnexoPreviewTarget } from '@/components/AnexoPreviewDialog';
 import AnexosInline from './AnexosInline';
 import { fmt, fmtData, saldoReceita, statusParcela } from '../utils';
@@ -22,7 +22,6 @@ interface Props {
   /** Parcela a rolar até ela e destacar por alguns segundos (link do Dashboard). */
   destaqueParcelaId?: string | null;
   onToggleReceita: (id: string) => void;
-  onNovaReceita: () => void;
   onEditarReceita: (r: ReceitaComObra) => void;
   onExcluirReceita: (id: string) => void;
   onEditarParcela: (p: Parcela) => void;
@@ -34,7 +33,7 @@ interface Props {
 }
 
 export default function TabelaReceitas({
-  receitas, anexos, canEdit, canCreate = canEdit, isAdmin, expandedReceita, destaqueParcelaId, onToggleReceita, onNovaReceita,
+  receitas, anexos, canEdit, canCreate = canEdit, isAdmin, expandedReceita, destaqueParcelaId, onToggleReceita,
   onEditarReceita, onExcluirReceita, onEditarParcela, onExcluirParcela, onReceberParcela,
   onCriarParcelaSaldo, onAnexar, onPreviewAnexo,
 }: Props) {
@@ -146,11 +145,6 @@ export default function TabelaReceitas({
     <>
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-lg font-display font-semibold">Receitas</h2>
-        {canCreate && (
-          <Button onClick={onNovaReceita} size="sm" className="bg-accent text-accent-foreground hover:bg-accent/90">
-            <Plus className="h-4 w-4 mr-1" /> Nova Receita
-          </Button>
-        )}
       </div>
       <Card>
         <CardContent className="p-0">
