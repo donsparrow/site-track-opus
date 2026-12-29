@@ -28,7 +28,7 @@ export default function PermissoesDialog({ usuario, open, onOpenChange }: Props)
 
   const handleSubmit = () => {
     salvarPermissoes.mutate(
-      { userId: usuario.user_id, perms },
+      { userId: usuario.user_id, role: usuario.role, perms },
       { onSuccess: () => onOpenChange(false) },
     );
   };
@@ -45,7 +45,7 @@ export default function PermissoesDialog({ usuario, open, onOpenChange }: Props)
               {roleLabels[usuario.role] || usuario.role}
             </Badge>
           </div>
-          <PermissoesEditor perms={perms} setPerms={setPerms} disabled={isFullAccessRole(usuario.role)} />
+          <PermissoesEditor role={usuario.role} perms={perms} setPerms={setPerms} disabled={isFullAccessRole(usuario.role)} />
           {isFullAccessRole(usuario.role) && (
             <p className="text-xs text-muted-foreground">Este tipo de usuário sempre possui acesso total.</p>
           )}

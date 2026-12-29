@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { podeAcessarFinanceiro } from '@/features/financeiro/filtros';
 import { MODULOS } from '@/hooks/usePermissions';
 import type { Database } from '@/integrations/supabase/types';
 import { usuariosPrefixes, usuariosKeys } from '../queryKeys';
@@ -29,6 +30,7 @@ interface EditarUsuarioInput {
 
 interface SalvarPermissoesInput {
   userId: string;
+  role: string;
   perms: PermissaoState;
 }
 
@@ -43,16 +45,16 @@ interface ResetSenhaInput {
 }
 
 /** Substitui todas as permissões customizadas de um usuário. */
-async function savePermissions(userId: string, perms: PermissaoState) {
+async function savePermissions(userId: string, perms: PermissaoState, role: string) {
   const { error: delError } = await supabase.from('permissoes_usuario').delete().eq('user_id', userId);
   if (delError) throw delError;
   const rows = MODULOS.map((m) => ({
     user_id: userId,
     modulo: m,
-    pode_visualizar: perms[m]?.v || false,
-    pode_criar: perms[m]?.c || false,
-    pode_editar: perms[m]?.e || false,
-    pode_excluir: perms[m]?.x || false,
+    pode_visualizar: m === 'financeiro' && !podeAcessarFinanceiro(role) ? false : perms[m]?.v || false,
+    pode_criar: m === 'financeiro' && !podeAcessarFinanceiro(role) ? false : perms[m]?.c || false,
+    pode_editar: m === 'financeiro' && !podeAcessarFinanceiro(role) ? false : perms[m]?.e || false,
+    pode_excluir: m === 'financeiro' && !podeAcessarFinanceiro(role) ? false : perms[m]?.x || false,
   }));
   const { error: insError } = await supabase.from('permissoes_usuario').insert(rows);
   if (insError) throw insError;
@@ -105,7 +107,7 @@ export function useUsuariosMutations() {
         if (error) throw error;
       }
 
-      await savePermissions(newUserId, perms);
+      await savePermissions(newUserId, perms, tipo);
     },
     onSuccess: () => {
       toast.success('Usuário cadastrado com sucesso!');
@@ -145,7 +147,7 @@ export function useUsuariosMutations() {
       if (roleError) throw roleError;
 
       await saveVinculoObras(userId, obraIds);
-      await savePermissions(userId, perms);
+      await savePermissions(userId, perms, tipo);
     },
     onSuccess: () => {
       toast.success('Usuário atualizado com sucesso!');
@@ -155,8 +157,8 @@ export function useUsuariosMutations() {
   });
 
   const salvarPermissoes = useMutation({
-    mutationFn: async ({ userId, perms }: SalvarPermissoesInput) => {
-      await savePermissions(userId, perms);
+    mutationFn: async ({ userId, perms, role }: SalvarPermissoesInput) => {
+      await savePermissions(userId, perms, role);
     },
     onSuccess: (_data, { userId }) => {
       toast.success('Permissões atualizadas!');

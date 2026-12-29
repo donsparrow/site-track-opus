@@ -1,16 +1,19 @@
 import { Shield } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { MODULOS, MODULO_LABELS } from '@/hooks/usePermissions';
+import { podeAcessarFinanceiro } from '@/features/financeiro/filtros';
 import type { PermissaoState } from '../types';
 
 interface Props {
+  role: string;
   perms: PermissaoState;
   setPerms: (p: PermissaoState) => void;
   disabled?: boolean;
 }
 
-export default function PermissoesEditor({ perms, setPerms, disabled }: Props) {
+export default function PermissoesEditor({ role, perms, setPerms, disabled }: Props) {
   const toggle = (modulo: string, field: 'v' | 'c' | 'e' | 'x') => {
+    if (modulo === 'financeiro' && !podeAcessarFinanceiro(role)) return;
     setPerms({
       ...perms,
       [modulo]: { ...perms[modulo], [field]: !perms[modulo][field] },
@@ -37,18 +40,18 @@ export default function PermissoesEditor({ perms, setPerms, disabled }: Props) {
           <tbody>
             {MODULOS.map(m => (
               <tr key={m} className="border-b last:border-b-0">
-                <td className="px-3 py-2 text-muted-foreground">{MODULO_LABELS[m]}</td>
+                <td className="px-3 py-2 text-muted-foreground">{MODULO_LABELS[m]}{m === 'financeiro' && !podeAcessarFinanceiro(role) && <p className="mt-1 text-xs text-muted-foreground">Exclusivo do diretor</p>}</td>
                 <td className="text-center px-2 py-2">
-                  <Switch checked={perms[m]?.v || false} onCheckedChange={() => toggle(m, 'v')} disabled={disabled} />
+                  <Switch checked={m === 'financeiro' && !podeAcessarFinanceiro(role) ? false : perms[m]?.v || false} onCheckedChange={() => toggle(m, 'v')} disabled={disabled || (m === 'financeiro' && !podeAcessarFinanceiro(role))} />
                 </td>
                 <td className="text-center px-2 py-2">
-                  <Switch checked={perms[m]?.c || false} onCheckedChange={() => toggle(m, 'c')} disabled={disabled} />
+                  <Switch checked={m === 'financeiro' && !podeAcessarFinanceiro(role) ? false : perms[m]?.c || false} onCheckedChange={() => toggle(m, 'c')} disabled={disabled || (m === 'financeiro' && !podeAcessarFinanceiro(role))} />
                 </td>
                 <td className="text-center px-2 py-2">
-                  <Switch checked={perms[m]?.e || false} onCheckedChange={() => toggle(m, 'e')} disabled={disabled} />
+                  <Switch checked={m === 'financeiro' && !podeAcessarFinanceiro(role) ? false : perms[m]?.e || false} onCheckedChange={() => toggle(m, 'e')} disabled={disabled || (m === 'financeiro' && !podeAcessarFinanceiro(role))} />
                 </td>
                 <td className="text-center px-2 py-2">
-                  <Switch checked={perms[m]?.x || false} onCheckedChange={() => toggle(m, 'x')} disabled={disabled} />
+                  <Switch checked={m === 'financeiro' && !podeAcessarFinanceiro(role) ? false : perms[m]?.x || false} onCheckedChange={() => toggle(m, 'x')} disabled={disabled || (m === 'financeiro' && !podeAcessarFinanceiro(role))} />
                 </td>
               </tr>
             ))}

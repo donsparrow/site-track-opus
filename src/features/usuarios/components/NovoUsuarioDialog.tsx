@@ -105,7 +105,7 @@ export default function NovoUsuarioDialog({ open, onOpenChange, obras, isSuperAd
             </div>
           </div>
           <Separator />
-          <PermissoesEditor perms={perms} setPerms={setPerms} disabled={isFullAccessRole(tipo)} />
+          <PermissoesEditor role={tipo} perms={perms} setPerms={setPerms} disabled={isFullAccessRole(tipo)} />
           {isFullAccessRole(tipo) && (
             <p className="text-xs text-muted-foreground">Diretores sempre possuem acesso total.</p>
           )}

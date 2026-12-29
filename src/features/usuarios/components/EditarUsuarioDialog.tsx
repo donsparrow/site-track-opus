@@ -126,7 +126,7 @@ export default function EditarUsuarioDialog({ usuario, users, open, onOpenChange
             </div>
           </div>
           <Separator />
-          <PermissoesEditor perms={perms} setPerms={setPerms} disabled={isFullAccessRole(tipo)} />
+          <PermissoesEditor role={tipo} perms={perms} setPerms={setPerms} disabled={isFullAccessRole(tipo)} />
           {isFullAccessRole(tipo) && (
             <p className="text-xs text-muted-foreground">Diretores sempre possuem acesso total.</p>
           )}
